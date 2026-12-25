@@ -1,0 +1,10 @@
+/target/
+/.quarkus/
+/.idea/
+*.iml
+.env
+.env.*
+!.env.example
+*.jwk
+*.key
+*.pem

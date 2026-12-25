@@ -1,0 +1,116 @@
+# Personal Expense Tracker — Development Backlog
+
+Status: Quarkus Maven build verified. Phase 1 is in progress. Prior implementation work is not assumed complete. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
+
+## Phase 1 — Foundation (2h)
+- [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
+- [x] Add the platform extensions and test dependencies listed in ARCHITECTURE.md; compile for Java 21 and target JVM mode (imperative JDBC).
+- [x] Remove generated example endpoints/tests if present; keep only plain JUnit/Mockito tests, no @QuarkusTest.
+- [x] Configure Compose PostgreSQL with persistent storage, healthcheck and localhost binding; use a separate development database/volume for the restart if needed.
+- [ ] Add application.properties, .env.example and .gitignore; disable datasource Dev Services; map external database settings, prepare secure external JWT key configuration and default-deny REST access without exposing example routes.
+- [ ] Define shallow feature-first architecture boundaries; do not add redundant directories or unused packages.
+- [ ] Configure Flyway and initial user migration; set Hibernate schema validation.
+- [ ] Initialize Git if needed and document startup/test commands.
+
+Acceptance: project compiles, Maven unit test command runs (and reports actual test count), Compose DB starts, Quarkus boots in dev mode with Flyway migrations applied and schema validation enabled, no unwanted routes or secrets tracked.
+
+## Phase 2 — User domain and registration (3h)
+- [ ] Implement User and Email domain model.
+- [ ] Define user repository and password hashing ports.
+- [ ] Implement RegisterUser with normalization, validation and duplicate handling.
+- [ ] Implement separate User JPA entity, mapper, Panache repository and persistence adapter.
+- [ ] Implement BCrypt adapter, CDI producer wiring and atomic write-use-case transaction boundary outside the core.
+- [ ] Expose POST /api/v1/auth/register using Jakarta REST, @PermitAll, safe response and request validation.
+- [ ] Unit-test registration, invalid input, duplicate email and password hashing delegation.
+
+Acceptance: FR01, BR01–BR02 implemented; no password hash in response; database unique constraint present. Maintain Phase 1 default-deny security configuration.
+
+## Phase 3 — Authentication and profile (4h)
+- [ ] Define credential lookup, password verification and token issuance ports.
+- [ ] Implement Login and GetCurrentUser use cases.
+- [ ] Configure SmallRye JWT Build/verification with external symmetric JWK, HS256, required issuer/audience and 30-minute expiry.
+- [ ] Configure stateless Quarkus Security, trusted claims, generic 401 and protected routes (@Authenticated); login explicitly @PermitAll.
+- [ ] Map validated JsonWebToken subject to authenticated UUID in the outer adapter; reject missing/malformed subject.
+- [ ] Expose login and profile endpoints.
+- [ ] Unit-test authentication, invalid credentials, expired/invalid token handling where isolated, and profile lookup.
+
+Acceptance: FR02–FR03 work manually, protected endpoint denies unauthorized requests; invalid credentials do not reveal account existence.
+
+## Phase 4 — Categories (3h)
+- [ ] Add category domain model, type and persistence migration with uniqueness constraint.
+- [ ] Define category repository and usage query ports.
+- [ ] Implement create, list, get, update and delete use cases.
+- [ ] Enforce owner, normalized uniqueness, and referenced-category deletion/type-change rules.
+- [ ] Implement Panache persistence adapters, transaction boundaries and Jakarta REST controllers.
+- [ ] Unit-test success, duplicates, missing resources, foreign ownership and in-use conflicts.
+
+Acceptance: FR04–FR05 and relevant BR09–BR12 covered. Until Phase 5, CategoryUsageReader may return no usage because transactions do not yet exist; replace that temporary implementation before enabling transaction writes.
+
+## Phase 5 — Transactions (5h)
+- [ ] Implement Transaction, Money and DateRange domain models.
+- [ ] Add transaction migration, composite category FK, check constraints and indexes.
+- [ ] Define transaction repository and owned category reader ports.
+- [ ] Implement create, get, list, update and delete use cases.
+- [ ] Enforce category compatibility, owner isolation, amount rules and valid dates.
+- [ ] Implement filters, pagination and deterministic sorting.
+- [ ] Implement Panache/JPA adapters, outer transaction boundaries and update category usage reader to query real transactions.
+- [ ] Expose REST routes and map expected constraint conflicts.
+- [ ] Unit-test validation, ownership, mismatched type, filters and all CRUD use cases.
+
+Acceptance: FR06–FR08 work; BR03–BR08 and BR10–BR14 enforced where relevant. A cross-user category association fails even at the DB level.
+
+## Phase 6 — Reports (3h)
+- [ ] Define report query ports and result records.
+- [ ] Implement monthly summary with exact decimal net balance.
+- [ ] Implement expense category aggregation.
+- [ ] Implement owner/month-scoped SQL aggregation with empty-result handling.
+- [ ] Expose report routes with required month validation.
+- [ ] Unit-test date bounds, amount calculations, empty reports and owner propagation.
+
+Acceptance: FR09–FR10 and BR13 pass; reports exclude other users and other months.
+
+## Phase 7 — Quality and documentation (3h)
+- [ ] Complete consistent Problem Details exception handling (including security failures).
+- [ ] Configure SmallRye OpenAPI and Swagger UI with bearer authentication; keep development-only documentation exposure.
+- [ ] Review schema constraints, indexes, transaction boundaries and dependency direction.
+- [ ] Review password handling, token claims, owner-scoped reads/writes and secret configuration.
+- [ ] Run all unit tests and fix regressions.
+- [ ] Run manual acceptance checks below and record results.
+- [ ] Update README with actual startup instructions, versions, API examples and limitations.
+
+Acceptance: all functional criteria and Definition of Done satisfied; any unresolved blocker is documented.
+
+## Manual MVP acceptance script
+Use two distinct synthetic accounts A/B (never real financial data).
+
+- [ ] Start PostgreSQL and the application on a clean development database; confirm Flyway succeeds.
+- [ ] Register A/B; duplicate normalized email returns 409.
+- [ ] Login successfully; invalid password and absent/expired token return 401.
+- [ ] A and B each create categories with the same name; duplicates within A/type return 409.
+- [ ] A creates income 4500.00 and expenses 250.00 and 1600.00 in the same month; B creates different transactions.
+- [ ] Verify A's monthly totals (4500.00, 1850.00, 2650.00) and category report; verify B's entries never appear.
+- [ ] Verify filters, pagination, sorting, empty month and date boundaries.
+- [ ] Verify invalid amounts, malformed inputs and mismatched category type return 400.
+- [ ] B attempts to get, update, delete and associate A's category/transaction IDs; expect 404 and no data changes.
+- [ ] A attempts to delete/change type of a used category; expect 409; after deleting referencing transactions, confirm allowed operation.
+- [ ] Restart application with preserved volume and verify data persists.
+- [ ] Confirm OpenAPI, errors, logs and responses reveal no secrets.
+
+## Unit test coverage checklist
+- [ ] User/email normalization and validation; duplicate detection.
+- [ ] Authentication success/failure; token expiry/claim validation as isolated tests permit.
+- [ ] Money precision, positivity, magnitude; date range ordering.
+- [ ] Category uniqueness, ownership and in-use conflicts.
+- [ ] Transaction CRUD, type/owner compatibility, filtering and pagination validation.
+- [ ] Reports: month boundaries, zero totals, negative net result, exact decimals and acting user forwarding.
+
+No automated integration tests are planned. Manual results do not replace production security assessment.
+
+## Definition of Done
+- [ ] All FRs and BRs implemented and traceable to unit tests/manual checks.
+- [ ] Core layers independent of frameworks; dependencies point inward.
+- [ ] Unit suite passes and manual acceptance checks recorded.
+- [ ] Data ownership enforced at every entry point and appropriate database constraints.
+- [ ] Migrations work on an empty development database.
+- [ ] README and API documentation reflect actual behavior.
+- [ ] No secrets or personal test data committed.
