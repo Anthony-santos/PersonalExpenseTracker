@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Status: Phase 1 foundation and Phase 2 registration verified. Login and profile retrieval are pending. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
+Status: Phase 1 foundation and Phase 2 registration verified. Phase 3 login logic and output adapters are complete. Login assembly, endpoints and profile retrieval are pending. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -40,13 +40,29 @@ Post-acceptance structural refactoring before Phase 3.
 Verification (2026-12-25) — Clean Maven verification passed all 98 tests. The compiled domain depends only on java.base and the application depends only on the domain and java.base. Quarkus started with CDI and the existing V1 schema. Manual registration returned 201 with Location, 400 for 17 invalid requests and 409 for a duplicate. Concurrent requests produced one 201 and one 409. No obsolete application imports remained.
 
 ## Phase 3 — Authentication and profile (4h)
-- [ ] Define credential lookup, password verification and token issuance ports.
-- [ ] Implement Login and GetCurrentUser use cases.
-- [ ] Configure SmallRye JWT Build/verification with external symmetric JWK, HS256, required issuer/audience and 30-minute expiry.
+### Task 3.1 — Authentication Application Layer
+- [x] Define credential lookup, password verification and token issuance ports.
+- [x] Implement Login, its input contract, immutable models and distinct credential and operational errors.
+- [x] Unit-test login success, invalid input, unknown users, dummy verification, mismatches, token delegation, metadata, redaction and port failures.
+
+Clean verification passed 129 tests, including the original 98. jdeps confirmed the authentication application depends only on java.base and the user domain's Email class.
+
+### Task 3.2 — Security and Persistence Adapters
+- [x] Implement normalized credential lookup through the user Panache repository.
+- [x] Implement BCrypt verification with a reusable same-cost dummy hash.
+- [x] Implement SmallRye JWT Build issuance with an external symmetric JWK, HS256, UUID subject, issuer, audience and 30-minute expiry.
+- [x] Unit-test credential mapping, password verification, failure paths, signing and expiration metadata.
+
+Clean verification passed 142 tests, including all 129 existing tests. The core dependency check remained unchanged. Credential persistence was mocked and signing used temporary synthetic keys.
+
+### Remaining Phase 3 work
+- [ ] Assemble LoginUseCase through CDI.
+- [ ] Implement GetCurrentUser.
+- [ ] Verify inbound HS256 JWT validation with the external symmetric JWK, required issuer, audience and expiry.
 - [ ] Configure stateless Quarkus Security, trusted claims, generic 401 and protected routes (@Authenticated); login explicitly @PermitAll.
 - [ ] Map validated JsonWebToken subject to authenticated UUID in the outer adapter; reject missing/malformed subject.
 - [ ] Expose login and profile endpoints.
-- [ ] Unit-test authentication, invalid credentials, expired/invalid token handling where isolated, and profile lookup.
+- [ ] Unit-test expired/invalid token handling where isolated and profile lookup.
 
 Acceptance: FR02–FR03 work manually, protected endpoint denies unauthorized requests; invalid credentials do not reveal account existence.
 
@@ -113,7 +129,9 @@ Use two distinct synthetic accounts A/B (never real financial data).
 ## Unit test coverage checklist
 - [x] User and email validation, normalization and equality.
 - [x] Duplicate email detection during registration.
-- [ ] Authentication success/failure; token expiry/claim validation as isolated tests permit.
+- [x] Login use-case success and failure with mocked output ports.
+- [x] Issued token signature, claims and expiration metadata.
+- [ ] Inbound token expiry and claim validation as isolated tests permit.
 - [ ] Money precision, positivity, magnitude; date range ordering.
 - [ ] Category uniqueness, ownership and in-use conflicts.
 - [ ] Transaction CRUD, type/owner compatibility, filtering and pagination validation.

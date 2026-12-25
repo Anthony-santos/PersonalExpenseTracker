@@ -7,9 +7,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
 public class BCryptPasswordHasher implements PasswordHasher {
+    static final int COST = 12;
+
     @Override
     public String hash(String password) {
         RegistrationPasswordPolicy.validate(password);
-        return BcryptUtil.bcryptHash(password, 12);
+        return BcryptUtil.bcryptHash(password, COST);
     }
 }

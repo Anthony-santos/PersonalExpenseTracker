@@ -2,7 +2,7 @@
 
 A planned multi-user REST API for tracking personal income and expenses, built as a learning project using Java 21, Quarkus and Clean Architecture.
 
-**Status** — Phase 2 registration has passed local verification. Login, profile retrieval and financial endpoints are pending.
+**Status** — Registration is available. The login use case and its output adapters have isolated unit tests. Login assembly, the HTTP endpoint, profile retrieval and financial endpoints are pending.
 
 ## Source structure
 
@@ -19,7 +19,13 @@ user/
     exception/           Duplicate email error
   controller/            HTTP endpoint, request reader and DTOs
   persistence/           JPA entity, mapper, repository and adapter
-auth/security/           BCrypt adapter
+auth/
+  application/
+    usecase/             Login and LoginUseCase
+    port/                Credential reader, password verifier and token issuer
+    model/               Login command, result, credentials and issued token
+    exception/           Invalid credentials and operational failures
+  security/              BCrypt hashing and verification, SmallRye token issuance
 infrastructure/config/   CDI assembly and transaction decorator
 shared/controller/       Problem Details mapping
 ```
@@ -195,6 +201,16 @@ Send one JSON object with exactly three string fields, `name`, `email` and `pass
 Expect HTTP 201 with only `id`, `name`, `email` and `createdAt`. The Location points to `/api/v1/users/me`, reserved for the future profile endpoint. Reusing the normalized email returns 409. Invalid input returns 400. Unexpected failures return 500. These errors use `application/problem+json`.
 
 Phase 2 verification on 2026-12-25 passed 98 unit tests with `.\mvnw.cmd clean verify`. Manual checks confirmed normalized rows and BCrypt matches in PostgreSQL, 17 invalid requests, sequential duplicate rejection and one 201 plus one 409 for simultaneous requests with case variants of the same email. An application run with read-only database sessions returned a generic 500 and left no row for the failed request.
+
+## Login application contract
+
+`Login` normalizes the email with the existing `Email` value object. It preserves password whitespace and accepts nonblank, well-formed input up to 72 UTF-8 bytes without enforcing the registration minimum. Invalid input stops before credential lookup.
+
+The credential reader in `user.persistence` binds the normalized email to a Panache query and returns only a UUID and stored hash. The BCrypt verifier prepares a dummy hash at startup using registration's cost factor of 12. Missing accounts still run one password comparison and always fail, even if the dummy hash matches. A missing account and a wrong password both produce `InvalidCredentialsException`. Malformed hashes and other port failures produce a separate sanitized `AuthenticationFailureException`.
+
+Only a verified account UUID reaches the issuer. The SmallRye JWT Build adapter loads the external symmetric JWK using the configured signing key location. It signs with HS256 and sets the UUID subject, configured issuer and audience, issuance time and expiration. The returned lifetime is the difference between expiration and issuance in seconds (1,800). The key is loaded when the issuer is constructed. Restart after rotating it.
+
+Task 3.2 passed 142 isolated unit tests, including signature and claim checks with temporary synthetic keys. These tests do not exercise live credential queries, HTTP authentication or inbound token rejection.
 
 ## Planned API usage
 
