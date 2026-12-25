@@ -25,7 +25,9 @@ Read these documents before changing code. If they conflict or a requirement is 
 - Define use cases and repository/security output ports in the inner layers; outer adapters implement them.
 - REST controllers translate HTTP requests/responses and delegate to use cases. Do not put business rules in controllers.
 - Keep use cases as plain Java classes. Use constructor injection and CDI producer methods in infrastructure/config to assemble them.
-- Keep use cases and ports together in application; controllers and HTTP DTOs together in controller; persistence models and adapters together in persistence. Do not create nested port/in, port/out, usecase or adapter directories by default.
+- Organize each feature's application layer by responsibility. Put use case implementations and input contracts in `application.usecase`, output ports in `application.port`, commands, results and internal models in `application.model`, and application exceptions in `application.exception`.
+- Keep a single application policy directly in `application`. Create `application.policy` only when multiple policy classes justify it. Keep `RegistrationPasswordPolicy` at the application root for now.
+- Apply these rules to user, auth, category, transaction and report. Create only populated packages and mirror production packages in tests. Do not add `port.in`, `port.out` or nested adapter packages. Keep controllers and HTTP DTOs together in `controller` and persistence models and adapters together in `persistence`.
 - Keep one atomic transaction boundary per write use case; implement it outside the core with an infrastructure decorator using QuarkusTransaction or an equivalent CDI-managed transactional boundary. Do not put @Transactional in the core.
 - Never pass framework-specific PanacheQuery, Page, Sort, security principals or HTTP exceptions into the core.
 

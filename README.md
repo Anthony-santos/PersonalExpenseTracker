@@ -2,7 +2,36 @@
 
 A planned multi-user REST API for tracking personal income and expenses, built as a learning project using Java 21, Quarkus and Clean Architecture.
 
-**Status** — Phase 1 is in progress. The Maven build and local PostgreSQL service are ready. Application connectivity, migrations and API features are pending.
+**Status** — Public registration and login are available. Profile retrieval and financial endpoints are pending.
+
+## Source structure
+
+Production code starts at `src/main/java/com/expensetracker`. Unit tests mirror it under `src/test/java/com/expensetracker`.
+
+```text
+user/
+  domain/                User and Email
+  application/
+    RegistrationPasswordPolicy.java
+    usecase/             Registration use case and input interface
+    port/                Repository and password hasher interfaces
+    model/               Registration command and result
+    exception/           Duplicate email error
+  controller/            Registration endpoint and DTOs
+  persistence/           JPA entity, mapper, repository and adapter
+auth/
+  application/
+    usecase/             Login and LoginUseCase
+    port/                Credential reader, password verifier and token issuer
+    model/               Login command, result, credentials and issued token
+    exception/           Invalid credentials and operational failures
+  controller/            Login endpoint and DTOs
+  security/              BCrypt hashing and verification, SmallRye token issuance
+infrastructure/config/   CDI assembly and transaction decorator
+shared/controller/       Strict JSON reader and Problem Details mapping
+```
+
+Authentication, category, transaction and report follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
 
 ## Build and unit tests
 
@@ -16,7 +45,11 @@ Use JDK 21. The wrapper downloads Maven 3.9.11 on first use. Run these commands 
 
 On Linux or macOS, use `sh ./mvnw` in place of `.\mvnw.cmd`. These commands require neither Docker nor a running database.
 
-The Quarkus 3.33.5 LTS BOM and Maven plugin share one version. The JUnit 5.14.2 BOM takes precedence for plain Jupiter tests because this Quarkus platform manages JUnit 6. Maven Surefire runs unit tests with Mockito without booting Quarkus. The initial build contains no application classes or permanent tests.
+The Quarkus 3.33.5 LTS BOM and Maven plugin share one version. The JUnit 5.14.2 BOM takes precedence for plain Jupiter tests because this Quarkus platform manages JUnit 6. Maven Surefire runs unit tests without booting Quarkus. Registration tests use Mockito for the repository and password hasher.
+
+Registration strips surrounding whitespace from names and preserves password input exactly. Passwords must be nonblank, contain at least 12 Unicode code points and fit in 72 UTF-8 bytes. The use case raises `DuplicateEmailException` for an existing normalized email. The persistence adapter and transaction decorator translate SQLSTATE `23505` for `users_email_unique` at flush or commit to the same error.
+
+The user domain accepts nonblank names of up to 100 Unicode code points. Email addresses are trimmed and lowercased with `Locale.ROOT` before comparison. The current format accepts unquoted ASCII addresses with a dotted domain and up to 254 characters. The user constructor checks the encoded BCrypt format only. The security adapter generates salted BCrypt hashes with cost 12.
 
 ## Project features (target MVP)
 - Register, log in and retrieve the current profile.
@@ -37,25 +70,9 @@ Java 21 · Quarkus · Jakarta REST · CDI · Hibernate ORM with Panache (Reposit
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architectural decisions, module boundaries and data model. |
 | [BACKLOG.md](BACKLOG.md) | Phased development tasks and acceptance checklist. |
 
-## Getting started with implementation
+## Prerequisites
 
-1. Extract these documents into the root of a new repository/directory (or a dedicated new branch). Preserve the previous project's files and database; do not delete them to restart.
-2. Install Java 21, Maven, Git and Docker with Compose.
-3. Open the directory in your preferred IDE or coding agent.
-4. Initialize Git if the folder is not already a repository.
-5. Continue with the next incomplete task in Phase 1 of the backlog.
-
-For example, in PowerShell from the repository root:
-
-```powershell
-java -version
-mvn -version
-git --version
-docker compose version
-git init
-```
-
-If using Codex, ask it to read the four project documents, implement Phase 1 only, run the available unit tests and summarize changes before beginning the next phase.
+Use JDK 21, Git and Docker with Compose. Run commands from the checkout root. The Maven wrapper supplies Maven.
 
 ## Local PostgreSQL with Docker Compose
 
@@ -97,41 +114,133 @@ docker compose down
 
 Run `docker compose up -d --wait postgres` to reuse the data. Avoid the `--volumes` flag because it deletes stored data.
 
-## Planned application execution
+## Configure JWT settings before starting Quarkus
 
-The following commands will work **after Phase 1 creates the project files and configuration**. Database credentials and a private external symmetric JWK must be configured locally before startup. Use a separate development database and volume if preserving an earlier implementation.
-
-Example environment variables (not real credentials):
+Set `JWT_KEY_LOCATION`, `JWT_ISSUER` and `JWT_AUDIENCE` in the environment or the ignored local `.env`. Existing database setups can add just these entries without replacing credentials. Use a private symmetric JWK outside the checkout. For example, run this once in PowerShell to create a fresh development key in your user profile. Keep the file private and reuse its URI across restarts.
 
 ```powershell
-# Supply DB_USERNAME and DB_PASSWORD privately to match the local database.
-$env:DB_URL = "jdbc:postgresql://localhost:5432/expense_tracker_quarkus"
-$env:JWT_KEY_LOCATION = "<absolute path or file URI to private symmetric JWK>"
-$env:JWT_ISSUER = "expense-tracker"
-$env:JWT_AUDIENCE = "expense-tracker-api"
-docker compose up -d
-mvn quarkus:dev
+$keyFile = Join-Path $HOME 'expense-tracker-dev.jwk'
+if (Test-Path $keyFile) { throw 'Use the existing key or choose a new path.' }
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$k = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+$jwk = @{ kty = 'oct'; alg = 'HS256'; k = $k } | ConvertTo-Json -Compress
+New-Item -ItemType File -Path $keyFile -Value $jwk | Out-Null
+Remove-Variable bytes, k, jwk
 ```
 
-Replace placeholders before running. Generate a symmetric JWK from at least 32 cryptographically random bytes using unpadded base64url for its k field (kty=oct); store it outside source control and restrict access. Configure signing and verification to use that key. Never commit secrets. Target API: http://localhost:8080/api/v1; development OpenAPI: http://localhost:8080/q/openapi; development Swagger UI: http://localhost:8080/q/swagger-ui/. These are planned defaults; verify against the implemented configuration.
+Set these values in each new shell if they are absent from `.env`.
 
-Use the Maven wrapper (on Windows: .\\mvnw.cmd quarkus:dev) after Phase 1 generates it. Stop dev mode before starting the packaged JVM application.
+```powershell
+$env:JWT_KEY_LOCATION = ([uri](Join-Path $HOME 'expense-tracker-dev.jwk')).AbsoluteUri
+$env:JWT_ISSUER = 'expense-tracker'
+$env:JWT_AUDIENCE = 'expense-tracker-api'
+```
+
+Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. Inbound authentication and UUID subject checks are pending.
+
+## Swagger UI in development
+
+Start Quarkus in dev mode using the commands below. Open [Swagger UI](http://localhost:8080/q/swagger-ui/) to inspect and try registration and login. Both endpoints are public. Use synthetic data because registration writes to the local database. The [OpenAPI document](http://localhost:8080/q/openapi) also describes the JWT bearer scheme. Both documentation routes are disabled in the packaged application.
+
+## Run Quarkus and verify persistence
+
+Start from the project root with the local `.env` configured as above. Dev mode uses the Compose database name and credentials at `127.0.0.1:5432`. Explicit `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` override those defaults. The packaged JVM application requires all three settings. Supply them externally using the JDBC URL format in `.env.example`.
+
+```powershell
+docker compose up -d --wait postgres
+.\mvnw.cmd quarkus:dev
+```
+
+Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates `users`. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate checks the `UserJpaEntity` mapping at startup using `validate`.
+
+In a second PowerShell window at the project root, inspect the history and table definition.
+
+```powershell
+@'
+SELECT installed_rank, version, script, checksum, installed_on, success
+FROM public.flyway_schema_history ORDER BY installed_rank;
+\d public.users
+'@ | docker compose exec -T postgres sh -c 'PGPASSWORD=$POSTGRES_PASSWORD psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U $POSTGRES_USER -d $POSTGRES_DB'
+```
+
+Stop Quarkus with Ctrl+C and run the same startup command again. With no new migrations, Flyway should report an up-to-date schema. V1 should still have one successful row with the original timestamp and checksum. Add future changes in new versioned migrations. Never edit applied scripts.
+
+## Packaged JVM application
+
+Stop dev mode and set the three database variables before starting the packaged application.
 
 Build and run the packaged JVM application:
-```shell
-mvn package
+```powershell
+.\mvnw.cmd package
 java -jar target/quarkus-app/quarkus-run.jar
 ```
 Keep the complete target/quarkus-app directory together when running the packaged application.
 
 Run unit tests:
-```shell
-mvn test
+```powershell
+.\mvnw.cmd test
 ```
+
+## Register a synthetic local account
+
+With Quarkus running, send a public JSON request from PowerShell. This example creates a persistent test account and generates a disposable password in memory.
+
+```powershell
+$body = @{
+    name = "Demo User"
+    email = "demo-$([guid]::NewGuid())@example.org"
+    password = [guid]::NewGuid().ToString()
+} | ConvertTo-Json
+$response = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:8080/api/v1/auth/register' -ContentType 'application/json' -Body $body
+$response.StatusCode
+$response.Headers['Location']
+$response.Content
+Remove-Variable body
+```
+
+Send one JSON object with exactly three string fields, `name`, `email` and `password`. Extra fields, repeated keys, non-string values and trailing JSON are rejected. Names must contain valid Unicode without null characters.
+
+Expect HTTP 201 with only `id`, `name`, `email` and `createdAt`. The Location points to `/api/v1/users/me`, reserved for the future profile endpoint. Reusing the normalized email returns 409. Invalid input returns 400. Unexpected failures return 500. These errors use `application/problem+json`.
+
+Phase 2 verification on 2026-12-25 passed 98 unit tests with `.\mvnw.cmd clean verify`. Manual checks confirmed normalized rows and BCrypt matches in PostgreSQL, 17 invalid requests, sequential duplicate rejection and one 201 plus one 409 for simultaneous requests with case variants of the same email. An application run with read-only database sessions returned a generic 500 and left no row for the failed request.
+
+## Login
+
+Send a public `POST /api/v1/auth/login` with `Content-Type: application/json`. Supply exactly two string fields, `email` and `password`. Both authentication endpoints reject duplicate keys, unknown fields, trailing documents and implicit JSON type conversions.
+
+For a combined smoke check, replace the final `Remove-Variable body` line in the registration example with this block. It prints only the HTTP status, cache policy, token type and lifetime.
+
+```powershell
+$account = $body | ConvertFrom-Json
+$credentials = @{ email = $account.email; password = $account.password } | ConvertTo-Json
+try {
+    $login = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:8080/api/v1/auth/login' -ContentType 'application/json' -Body $credentials
+    $login.StatusCode
+    $login.Headers['Cache-Control']
+    $login.Content | ConvertFrom-Json | Select-Object tokenType, expiresIn
+} finally {
+    Remove-Variable account, credentials, login, body -ErrorAction SilentlyContinue
+}
+```
+
+Success returns HTTP 200 with `Cache-Control: no-store` and the fields `accessToken`, `tokenType` (Bearer) and `expiresIn` (1800 seconds). Treat the token as a secret. Invalid input returns 400. Unknown users and incorrect passwords return identical 401 Problem Details. Unexpected authentication failures return a generic 500.
+
+CDI assembles the use case from its three output ports. Only credential lookup opens a transaction. Password verification and signing run after that read completes.
+
+`Login` normalizes the email with the existing `Email` value object. It preserves password whitespace and accepts nonblank, well-formed input up to 72 UTF-8 bytes without enforcing the registration minimum. Invalid input stops before credential lookup.
+
+The credential reader in `user.persistence` binds the normalized email to a Panache query and returns only a UUID and stored hash. The BCrypt verifier prepares a dummy hash at startup using registration's cost factor of 12. Missing accounts still run one password comparison and always fail, even if the dummy hash matches. A missing account and a wrong password both produce `InvalidCredentialsException`. Malformed hashes and other port failures produce a separate sanitized `AuthenticationFailureException`.
+
+Only a verified account UUID reaches the issuer. The SmallRye JWT Build adapter loads the external symmetric JWK using the configured signing key location. It signs with HS256 and sets the UUID subject, configured issuer and audience, issuance time and expiration. The returned lifetime is the difference between expiration and issuance in seconds (1,800). The key is loaded when the issuer is constructed. Restart after rotating it.
+
+Task 3.3 passed 152 isolated unit tests. Manual checks against PostgreSQL verified registration, normalized login, identical 401 bodies, 12 invalid login requests, a sanitized signing failure, no-store and HS256 signatures and claims using a temporary key. Inbound bearer token rejection is pending.
 
 ## Planned API usage
 
-Register via POST /api/v1/auth/register, then log in via POST /api/v1/auth/login using the same email and password. Send the returned access token as an Authorization: Bearer header for all protected requests.
+Send the returned access token as an Authorization: Bearer header for future protected requests.
 
 Create a category via POST /api/v1/categories:
 ```json
