@@ -1,18 +1,20 @@
 # Personal Expense Tracker — Development Backlog
 
-Status: Quarkus Maven build verified. Phase 1 is in progress. Prior implementation work is not assumed complete. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
+Status: Phase 1 foundation verified. Phase 2 awaits approval. Prior implementation work is not assumed complete. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
 - [x] Add the platform extensions and test dependencies listed in ARCHITECTURE.md; compile for Java 21 and target JVM mode (imperative JDBC).
 - [x] Remove generated example endpoints/tests if present; keep only plain JUnit/Mockito tests, no @QuarkusTest.
 - [x] Configure Compose PostgreSQL with persistent storage, healthcheck and localhost binding; use a separate development database/volume for the restart if needed.
-- [ ] Add application.properties, .env.example and .gitignore; disable datasource Dev Services; map external database settings, prepare secure external JWT key configuration and default-deny REST access without exposing example routes.
-- [ ] Define shallow feature-first architecture boundaries; do not add redundant directories or unused packages.
-- [ ] Configure Flyway and initial user migration; set Hibernate schema validation.
-- [ ] Initialize Git if needed and document startup/test commands.
+- [x] Add application.properties, .env.example and .gitignore; disable datasource Dev Services; map external database settings, prepare secure external JWT key configuration and default-deny REST access without exposing example routes.
+- [x] Define shallow feature-first architecture boundaries; do not add redundant directories or unused packages.
+- [x] Configure Flyway and initial user migration; set Hibernate schema validation.
+- [x] Initialize Git if needed and document startup/test commands.
 
 Acceptance: project compiles, Maven unit test command runs (and reports actual test count), Compose DB starts, Quarkus boots in dev mode with Flyway migrations applied and schema validation enabled, no unwanted routes or secrets tracked.
+
+Verification (2026-12-25) — Java 21 clean verify succeeded with zero unit tests. Dev and packaged startup validated V1 against the healthy Compose database. An unannotated temporary resource returned 401 and was removed before packaging. OpenAPI and Swagger UI returned 200 in dev and 404 in the packaged application. Entity validation and JWT authentication checks await their respective implementations.
 
 ## Phase 2 — User domain and registration (3h)
 - [ ] Implement User and Email domain model.

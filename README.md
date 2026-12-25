@@ -2,7 +2,7 @@
 
 A planned multi-user REST API for tracking personal income and expenses, built as a learning project using Java 21, Quarkus and Clean Architecture.
 
-**Status** — Phase 1 is in progress. The Maven build and local PostgreSQL service are ready. Application connectivity, migrations and API features are pending.
+**Status** — Phase 1 verification is complete. Quarkus connects to PostgreSQL and runs Flyway. Business features and authentication are pending.
 
 ## Build and unit tests
 
@@ -37,25 +37,9 @@ Java 21 · Quarkus · Jakarta REST · CDI · Hibernate ORM with Panache (Reposit
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architectural decisions, module boundaries and data model. |
 | [BACKLOG.md](BACKLOG.md) | Phased development tasks and acceptance checklist. |
 
-## Getting started with implementation
+## Prerequisites
 
-1. Extract these documents into the root of a new repository/directory (or a dedicated new branch). Preserve the previous project's files and database; do not delete them to restart.
-2. Install Java 21, Maven, Git and Docker with Compose.
-3. Open the directory in your preferred IDE or coding agent.
-4. Initialize Git if the folder is not already a repository.
-5. Continue with the next incomplete task in Phase 1 of the backlog.
-
-For example, in PowerShell from the repository root:
-
-```powershell
-java -version
-mvn -version
-git --version
-docker compose version
-git init
-```
-
-If using Codex, ask it to read the four project documents, implement Phase 1 only, run the available unit tests and summarize changes before beginning the next phase.
+Use JDK 21, Git and Docker with Compose. Run commands from the checkout root. The Maven wrapper supplies Maven.
 
 ## Local PostgreSQL with Docker Compose
 
@@ -97,36 +81,70 @@ docker compose down
 
 Run `docker compose up -d --wait postgres` to reuse the data. Avoid the `--volumes` flag because it deletes stored data.
 
-## Planned application execution
+## Configure JWT settings before starting Quarkus
 
-The following commands will work **after Phase 1 creates the project files and configuration**. Database credentials and a private external symmetric JWK must be configured locally before startup. Use a separate development database and volume if preserving an earlier implementation.
-
-Example environment variables (not real credentials):
+Set `JWT_KEY_LOCATION`, `JWT_ISSUER` and `JWT_AUDIENCE` in the environment or the ignored local `.env`. Existing database setups can add just these entries without replacing credentials. Use a private symmetric JWK outside the checkout. For example, run this once in PowerShell to create a fresh development key in your user profile. Keep the file private and reuse its URI across restarts.
 
 ```powershell
-# Supply DB_USERNAME and DB_PASSWORD privately to match the local database.
-$env:DB_URL = "jdbc:postgresql://localhost:5432/expense_tracker_quarkus"
-$env:JWT_KEY_LOCATION = "<absolute path or file URI to private symmetric JWK>"
-$env:JWT_ISSUER = "expense-tracker"
-$env:JWT_AUDIENCE = "expense-tracker-api"
-docker compose up -d
-mvn quarkus:dev
+$keyFile = Join-Path $HOME 'expense-tracker-dev.jwk'
+if (Test-Path $keyFile) { throw 'Use the existing key or choose a new path.' }
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$k = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+$jwk = @{ kty = 'oct'; alg = 'HS256'; k = $k } | ConvertTo-Json -Compress
+New-Item -ItemType File -Path $keyFile -Value $jwk | Out-Null
+Remove-Variable bytes, k, jwk
 ```
 
-Replace placeholders before running. Generate a symmetric JWK from at least 32 cryptographically random bytes using unpadded base64url for its k field (kty=oct); store it outside source control and restrict access. Configure signing and verification to use that key. Never commit secrets. Target API: http://localhost:8080/api/v1; development OpenAPI: http://localhost:8080/q/openapi; development Swagger UI: http://localhost:8080/q/swagger-ui/. These are planned defaults; verify against the implemented configuration.
+Set these values in each new shell if they are absent from `.env`.
 
-Use the Maven wrapper (on Windows: .\\mvnw.cmd quarkus:dev) after Phase 1 generates it. Stop dev mode before starting the packaged JVM application.
+```powershell
+$env:JWT_KEY_LOCATION = ([uri](Join-Path $HOME 'expense-tracker-dev.jwk')).AbsoluteUri
+$env:JWT_ISSUER = 'expense-tracker'
+$env:JWT_AUDIENCE = 'expense-tracker-api'
+```
+
+Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. Phase 3 will implement authentication and UUID subject checks. Development documentation is available at http://localhost:8080/q/openapi and http://localhost:8080/q/swagger-ui/. Both routes are disabled in the packaged application.
+
+## Run Quarkus and verify persistence
+
+Start from the project root with the local `.env` configured as above. Dev mode uses the Compose database name and credentials at `127.0.0.1:5432`. Explicit `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` override those defaults. The packaged JVM application requires all three settings. Supply them externally using the JDBC URL format in `.env.example`.
+
+```powershell
+docker compose up -d --wait postgres
+.\mvnw.cmd quarkus:dev
+```
+
+Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates `users`. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate uses `validate` and will check mappings once JPA entities exist.
+
+In a second PowerShell window at the project root, inspect the history and table definition.
+
+```powershell
+@'
+SELECT installed_rank, version, script, checksum, installed_on, success
+FROM public.flyway_schema_history ORDER BY installed_rank;
+\d public.users
+'@ | docker compose exec -T postgres sh -c 'PGPASSWORD=$POSTGRES_PASSWORD psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U $POSTGRES_USER -d $POSTGRES_DB'
+```
+
+Stop Quarkus with Ctrl+C and run the same startup command again. With no new migrations, Flyway should report an up-to-date schema. V1 should still have one successful row with the original timestamp and checksum. Add future changes in new versioned migrations. Never edit applied scripts.
+
+## Packaged JVM application
+
+Stop dev mode and set the three database variables before starting the packaged application.
 
 Build and run the packaged JVM application:
-```shell
-mvn package
+```powershell
+.\mvnw.cmd package
 java -jar target/quarkus-app/quarkus-run.jar
 ```
 Keep the complete target/quarkus-app directory together when running the packaged application.
 
 Run unit tests:
-```shell
-mvn test
+```powershell
+.\mvnw.cmd test
 ```
 
 ## Planned API usage
