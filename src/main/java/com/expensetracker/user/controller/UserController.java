@@ -1,0 +1,37 @@
+package com.expensetracker.user.controller;
+
+import com.expensetracker.user.application.RegisterUserCommand;
+import com.expensetracker.user.application.RegisterUserUseCase;
+import io.quarkus.resteasy.reactive.jackson.CustomDeserialization;
+import jakarta.annotation.security.PermitAll;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
+import jakarta.ws.rs.core.Context;
+
+@Path("/api/v1/auth/register")
+public class UserController {
+    private final RegisterUserUseCase registration;
+
+    public UserController(RegisterUserUseCase registration) {
+        this.registration = registration;
+    }
+
+    @POST
+    @PermitAll
+    @CustomDeserialization(RegistrationReader.class)
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response register(@NotNull @Valid RegisterUserRequest request, @Context UriInfo uri) {
+        var result = registration.execute(new RegisterUserCommand(
+                request.name(), request.email(), request.password()));
+        var response = new UserResponse(result.id(), result.name(), result.email(), result.createdAt());
+        return Response.created(uri.getBaseUri().resolve("/api/v1/users/me")).entity(response).build();
+    }
+}

@@ -2,7 +2,7 @@
 
 A planned multi-user REST API for tracking personal income and expenses, built as a learning project using Java 21, Quarkus and Clean Architecture.
 
-**Status** — Phase 1 verification is complete. Quarkus connects to PostgreSQL and runs Flyway. Business features and authentication are pending.
+**Status** — Phase 2 registration has passed local verification. Login, profile retrieval and financial endpoints are pending.
 
 ## Build and unit tests
 
@@ -16,7 +16,11 @@ Use JDK 21. The wrapper downloads Maven 3.9.11 on first use. Run these commands 
 
 On Linux or macOS, use `sh ./mvnw` in place of `.\mvnw.cmd`. These commands require neither Docker nor a running database.
 
-The Quarkus 3.33.5 LTS BOM and Maven plugin share one version. The JUnit 5.14.2 BOM takes precedence for plain Jupiter tests because this Quarkus platform manages JUnit 6. Maven Surefire runs unit tests with Mockito without booting Quarkus. The initial build contains no application classes or permanent tests.
+The Quarkus 3.33.5 LTS BOM and Maven plugin share one version. The JUnit 5.14.2 BOM takes precedence for plain Jupiter tests because this Quarkus platform manages JUnit 6. Maven Surefire runs unit tests without booting Quarkus. Registration tests use Mockito for the repository and password hasher.
+
+Registration strips surrounding whitespace from names and preserves password input exactly. Passwords must be nonblank, contain at least 12 Unicode code points and fit in 72 UTF-8 bytes. The use case raises `DuplicateEmailException` for an existing normalized email. The persistence adapter and transaction decorator translate SQLSTATE `23505` for `users_email_unique` at flush or commit to the same error.
+
+The user domain accepts nonblank names of up to 100 Unicode code points. Email addresses are trimmed and lowercased with `Locale.ROOT` before comparison. The current format accepts unquoted ASCII addresses with a dotted domain and up to 254 characters. The user constructor checks the encoded BCrypt format only. The security adapter generates salted BCrypt hashes with cost 12.
 
 ## Project features (target MVP)
 - Register, log in and retrieve the current profile.
@@ -117,7 +121,7 @@ docker compose up -d --wait postgres
 .\mvnw.cmd quarkus:dev
 ```
 
-Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates `users`. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate uses `validate` and will check mappings once JPA entities exist.
+Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates `users`. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate checks the `UserJpaEntity` mapping at startup using `validate`.
 
 In a second PowerShell window at the project root, inspect the history and table definition.
 
@@ -146,6 +150,29 @@ Run unit tests:
 ```powershell
 .\mvnw.cmd test
 ```
+
+## Register a synthetic local account
+
+With Quarkus running, send a public JSON request from PowerShell. This example creates a persistent test account and generates a disposable password in memory.
+
+```powershell
+$body = @{
+    name = "Demo User"
+    email = "Demo.User@example.org"
+    password = [guid]::NewGuid().ToString()
+} | ConvertTo-Json
+$response = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:8080/api/v1/auth/register' -ContentType 'application/json' -Body $body
+$response.StatusCode
+$response.Headers['Location']
+$response.Content
+Remove-Variable body
+```
+
+Send one JSON object with exactly three string fields, `name`, `email` and `password`. Extra fields, repeated keys, non-string values and trailing JSON are rejected. Names must contain valid Unicode without null characters.
+
+Expect HTTP 201 with only `id`, `name`, `email` and `createdAt`. The Location points to `/api/v1/users/me`, reserved for the future profile endpoint. Reusing the normalized email returns 409. Invalid input returns 400. Unexpected failures return 500. These errors use `application/problem+json`.
+
+Phase 2 verification on 2026-12-25 passed 98 unit tests with `.\mvnw.cmd clean verify`. Manual checks confirmed normalized rows and BCrypt matches in PostgreSQL, 17 invalid requests, sequential duplicate rejection and one 201 plus one 409 for simultaneous requests with case variants of the same email. An application run with read-only database sessions returned a generic 500 and left no row for the failed request.
 
 ## Planned API usage
 

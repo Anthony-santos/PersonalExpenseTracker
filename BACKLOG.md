@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Status: Phase 1 foundation verified. Phase 2 awaits approval. Prior implementation work is not assumed complete. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
+Status: Phase 1 foundation and Phase 2 registration verified. Login and profile retrieval are pending. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -17,15 +17,19 @@ Acceptance: project compiles, Maven unit test command runs (and reports actual t
 Verification (2026-12-25) — Java 21 clean verify succeeded with zero unit tests. Dev and packaged startup validated V1 against the healthy Compose database. An unannotated temporary resource returned 401 and was removed before packaging. OpenAPI and Swagger UI returned 200 in dev and 404 in the packaged application. Entity validation and JWT authentication checks await their respective implementations.
 
 ## Phase 2 — User domain and registration (3h)
-- [ ] Implement User and Email domain model.
-- [ ] Define user repository and password hashing ports.
-- [ ] Implement RegisterUser with normalization, validation and duplicate handling.
-- [ ] Implement separate User JPA entity, mapper, Panache repository and persistence adapter.
-- [ ] Implement BCrypt adapter, CDI producer wiring and atomic write-use-case transaction boundary outside the core.
-- [ ] Expose POST /api/v1/auth/register using Jakarta REST, @PermitAll, safe response and request validation.
-- [ ] Unit-test registration, invalid input, duplicate email and password hashing delegation.
+- [x] Implement User and Email domain model.
+- [x] Define user repository and password hashing ports.
+- [x] Implement RegisterUser with normalization, validation and duplicate handling.
+- [x] Implement separate User JPA entity, mapper, Panache repository and persistence adapter.
+- [x] Implement BCrypt adapter, CDI producer wiring and atomic write-use-case transaction boundary outside the core.
+- [x] Expose POST /api/v1/auth/register using Jakarta REST, @PermitAll, safe response and request validation.
+- [x] Unit-test registration, invalid input, duplicate email and password hashing delegation.
 
 Acceptance: FR01, BR01–BR02 implemented; no password hash in response; database unique constraint present. Maintain Phase 1 default-deny security configuration.
+
+Task 2.4 verification (2026-12-25) — 88 unit tests passed. Manual checks against Compose PostgreSQL confirmed 201 with Location, normalized persisted data, BCrypt verification, 400 Problem Details and 409 for duplicates. Two concurrent requests for the same normalized email produced one 201, one 409 and one row. Commit-only conflict handling was tested with a simulated transaction failure.
+
+Task 2.5 audit (2026-12-25) — Phase 2 registration passed clean verification with 98 unit tests. Registration now rejects non-string fields, extra or repeated keys, trailing JSON and names that cannot round-trip through PostgreSQL. All 17 invalid requests returned 400 Problem Details. Public registration, sequential duplicates, the concurrent unique constraint conflict and stored BCrypt checks passed again. A session-local read-only database check produced 500 Problem Details without persisting a row. The local database role remains a superuser. Phase 3 awaits approval.
 
 ## Phase 3 — Authentication and profile (4h)
 - [ ] Define credential lookup, password verification and token issuance ports.
@@ -99,7 +103,8 @@ Use two distinct synthetic accounts A/B (never real financial data).
 - [ ] Confirm OpenAPI, errors, logs and responses reveal no secrets.
 
 ## Unit test coverage checklist
-- [ ] User/email normalization and validation; duplicate detection.
+- [x] User and email validation, normalization and equality.
+- [x] Duplicate email detection during registration.
 - [ ] Authentication success/failure; token expiry/claim validation as isolated tests permit.
 - [ ] Money precision, positivity, magnitude; date range ordering.
 - [ ] Category uniqueness, ownership and in-use conflicts.
