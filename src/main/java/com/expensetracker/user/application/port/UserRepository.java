@@ -3,7 +3,12 @@ package com.expensetracker.user.application.port;
 import com.expensetracker.user.domain.Email;
 import com.expensetracker.user.domain.User;
 
+import java.util.Optional;
+import java.util.UUID;
+
 public interface UserRepository {
+    Optional<User> findById(UUID id);
+
     boolean existsByEmail(Email email);
 
     /**

@@ -1,4 +1,4 @@
-package com.expensetracker.user.controller;
+package com.expensetracker.shared.controller;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -10,10 +10,10 @@ import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
 import java.lang.reflect.Type;
 import java.util.function.BiFunction;
 
-public final class RegistrationReader implements BiFunction<ObjectMapper, Type, ObjectReader> {
+public final class StrictJsonReader implements BiFunction<ObjectMapper, Type, ObjectReader> {
     @Override
     public ObjectReader apply(ObjectMapper mapper, Type type) {
-        // Keep strict credential parsing local to this endpoint.
+        // Only endpoints opting into this reader use strict credential parsing.
         ObjectMapper strict = mapper.copy();
         strict.coercionConfigFor(String.class)
                 .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)

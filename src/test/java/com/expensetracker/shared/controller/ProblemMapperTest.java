@@ -30,6 +30,21 @@ class ProblemMapperTest {
     }
 
     @Test
+    void loginFailuresUseGenericProblemsWithoutQueryParameters() {
+        when(uri.getRequestUri()).thenReturn(URI.create("https://example.org/api/v1/auth/login?private=value"));
+        var denied = mapper.invalidCredentials(uri);
+        assertEquals(401, denied.getStatus());
+        assertEquals("application/problem+json", denied.getMediaType().toString());
+        assertEquals(new ProblemMapper.Problem("about:blank", "Unauthorized", 401,
+                "Invalid email or password.", "/api/v1/auth/login"), denied.getEntity());
+
+        var unexpected = mapper.unexpected(uri);
+        assertEquals(500, unexpected.getStatus());
+        assertEquals(new ProblemMapper.Problem("about:blank", "Internal Server Error", 500,
+                "An unexpected error occurred.", "/api/v1/auth/login"), unexpected.getEntity());
+    }
+
+    @Test
     void duplicateResponseHasNoDatabaseDetails() {
         when(uri.getRequestUri()).thenReturn(URI.create("https://example.org/api/v1/auth/register"));
         var response = mapper.duplicate(uri);

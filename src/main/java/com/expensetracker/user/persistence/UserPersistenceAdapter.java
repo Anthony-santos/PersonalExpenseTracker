@@ -5,8 +5,12 @@ import com.expensetracker.user.application.port.UserRepository;
 import com.expensetracker.user.domain.Email;
 import com.expensetracker.user.domain.User;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import org.hibernate.exception.ConstraintViolationException;
 import org.postgresql.util.PSQLException;
+
+import java.util.Optional;
+import java.util.UUID;
 
 @ApplicationScoped
 public class UserPersistenceAdapter implements UserRepository {
@@ -14,6 +18,12 @@ public class UserPersistenceAdapter implements UserRepository {
 
     public UserPersistenceAdapter(UserPanacheRepository repository) {
         this.repository = repository;
+    }
+
+    @Override
+    @Transactional
+    public Optional<User> findById(UUID id) {
+        return repository.findByIdOptional(id).map(UserMapper::toDomain);
     }
 
     @Override

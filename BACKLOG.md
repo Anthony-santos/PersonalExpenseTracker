@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Status: Phase 1 foundation and Phase 2 registration verified. Phase 3 login logic and output adapters are complete. Login assembly, endpoints and profile retrieval are pending. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
+Status: Registration and login verified. Protected routes and profile retrieval are pending. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -55,13 +55,19 @@ Clean verification passed 129 tests, including the original 98. jdeps confirmed 
 
 Clean verification passed 142 tests, including all 129 existing tests. The core dependency check remained unchanged. Credential persistence was mocked and signing used temporary synthetic keys.
 
+### Task 3.3 — Login Endpoint
+- [x] Assemble LoginUseCase through CDI and limit the transaction to credential lookup.
+- [x] Expose public POST /api/v1/auth/login with strict JSON, no-store and generic Problem Details.
+- [x] Test controller and error mapping and manually verify login and registration against PostgreSQL.
+
+Clean verification passed 152 tests. Manual checks confirmed 201/400/409 for registration, 200 for exact and normalized login, valid HS256 signatures and 1,800-second lifetimes, 12 invalid login cases returning 400, identical 401 bodies for unknown accounts and wrong passwords, and a sanitized 500 for a deliberately undersized test key.
+
 ### Remaining Phase 3 work
-- [ ] Assemble LoginUseCase through CDI.
 - [ ] Implement GetCurrentUser.
 - [ ] Verify inbound HS256 JWT validation with the external symmetric JWK, required issuer, audience and expiry.
-- [ ] Configure stateless Quarkus Security, trusted claims, generic 401 and protected routes (@Authenticated); login explicitly @PermitAll.
+- [ ] Verify stateless Quarkus Security, trusted claims, generic 401 and protected routes (@Authenticated).
 - [ ] Map validated JsonWebToken subject to authenticated UUID in the outer adapter; reject missing/malformed subject.
-- [ ] Expose login and profile endpoints.
+- [ ] Expose the profile endpoint.
 - [ ] Unit-test expired/invalid token handling where isolated and profile lookup.
 
 Acceptance: FR02–FR03 work manually, protected endpoint denies unauthorized requests; invalid credentials do not reveal account existence.

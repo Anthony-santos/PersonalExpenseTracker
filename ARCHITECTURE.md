@@ -93,7 +93,7 @@ src/main/java/com/expensetracker/
   shared/
     domain/                # Money, TransactionType, DateRange
     application/           # framework-free page/sort models, common errors
-    controller/            # centralized Problem Details translator
+    controller/            # shared StrictJsonReader and Problem Details translator
   infrastructure/
     config/
     security/
@@ -143,7 +143,6 @@ user/
       DuplicateEmailException.java
   controller/
     UserController.java
-    RegistrationReader.java
     RegisterUserRequest.java
     UserResponse.java
   persistence/

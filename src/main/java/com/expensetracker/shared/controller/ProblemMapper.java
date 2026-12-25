@@ -1,12 +1,17 @@
 package com.expensetracker.shared.controller;
 
+import com.expensetracker.auth.application.exception.InvalidCredentialsException;
 import com.expensetracker.user.application.exception.DuplicateEmailException;
+import com.expensetracker.user.application.exception.UserNotFoundException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.quarkus.hibernate.validator.runtime.jaxrs.ResteasyReactiveViolationException;
+import io.quarkus.security.AuthenticationFailedException;
+import io.quarkus.security.UnauthorizedException;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.UriInfo;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -17,6 +22,22 @@ public class ProblemMapper {
             ResteasyReactiveViolationException.class, JsonProcessingException.class, MismatchedInputException.class})
     public Response invalid(UriInfo uri) {
         return problem(Response.Status.BAD_REQUEST, "Invalid request data.", uri);
+    }
+
+    @ServerExceptionMapper(InvalidCredentialsException.class)
+    public Response invalidCredentials(UriInfo uri) {
+        return problem(Response.Status.UNAUTHORIZED, "Invalid email or password.", uri);
+    }
+
+    @ServerExceptionMapper({UnauthorizedException.class, AuthenticationFailedException.class})
+    public Response unauthorized(UriInfo uri) {
+        return Response.fromResponse(problem(Response.Status.UNAUTHORIZED, "Authentication required.", uri))
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer").build();
+    }
+
+    @ServerExceptionMapper(UserNotFoundException.class)
+    public Response userNotFound(UriInfo uri) {
+        return problem(Response.Status.NOT_FOUND, "User not found.", uri);
     }
 
     @ServerExceptionMapper(DuplicateEmailException.class)

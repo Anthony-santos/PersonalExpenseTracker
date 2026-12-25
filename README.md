@@ -2,7 +2,7 @@
 
 A planned multi-user REST API for tracking personal income and expenses, built as a learning project using Java 21, Quarkus and Clean Architecture.
 
-**Status** — Registration is available. The login use case and its output adapters have isolated unit tests. Login assembly, the HTTP endpoint, profile retrieval and financial endpoints are pending.
+**Status** — Public registration and login are available. Profile retrieval and financial endpoints are pending.
 
 ## Source structure
 
@@ -17,7 +17,7 @@ user/
     port/                Repository and password hasher interfaces
     model/               Registration command and result
     exception/           Duplicate email error
-  controller/            HTTP endpoint, request reader and DTOs
+  controller/            Registration endpoint and DTOs
   persistence/           JPA entity, mapper, repository and adapter
 auth/
   application/
@@ -25,9 +25,10 @@ auth/
     port/                Credential reader, password verifier and token issuer
     model/               Login command, result, credentials and issued token
     exception/           Invalid credentials and operational failures
+  controller/            Login endpoint and DTOs
   security/              BCrypt hashing and verification, SmallRye token issuance
 infrastructure/config/   CDI assembly and transaction decorator
-shared/controller/       Problem Details mapping
+shared/controller/       Strict JSON reader and Problem Details mapping
 ```
 
 Authentication, category, transaction and report follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
@@ -138,7 +139,11 @@ $env:JWT_ISSUER = 'expense-tracker'
 $env:JWT_AUDIENCE = 'expense-tracker-api'
 ```
 
-Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. Phase 3 will implement authentication and UUID subject checks. Development documentation is available at http://localhost:8080/q/openapi and http://localhost:8080/q/swagger-ui/. Both routes are disabled in the packaged application.
+Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. Inbound authentication and UUID subject checks are pending.
+
+## Swagger UI in development
+
+Start Quarkus in dev mode using the commands below. Open [Swagger UI](http://localhost:8080/q/swagger-ui/) to inspect and try registration and login. Both endpoints are public. Use synthetic data because registration writes to the local database. The [OpenAPI document](http://localhost:8080/q/openapi) also describes the JWT bearer scheme. Both documentation routes are disabled in the packaged application.
 
 ## Run Quarkus and verify persistence
 
@@ -186,7 +191,7 @@ With Quarkus running, send a public JSON request from PowerShell. This example c
 ```powershell
 $body = @{
     name = "Demo User"
-    email = "Demo.User@example.org"
+    email = "demo-$([guid]::NewGuid())@example.org"
     password = [guid]::NewGuid().ToString()
 } | ConvertTo-Json
 $response = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:8080/api/v1/auth/register' -ContentType 'application/json' -Body $body
@@ -202,7 +207,28 @@ Expect HTTP 201 with only `id`, `name`, `email` and `createdAt`. The Location po
 
 Phase 2 verification on 2026-12-25 passed 98 unit tests with `.\mvnw.cmd clean verify`. Manual checks confirmed normalized rows and BCrypt matches in PostgreSQL, 17 invalid requests, sequential duplicate rejection and one 201 plus one 409 for simultaneous requests with case variants of the same email. An application run with read-only database sessions returned a generic 500 and left no row for the failed request.
 
-## Login application contract
+## Login
+
+Send a public `POST /api/v1/auth/login` with `Content-Type: application/json`. Supply exactly two string fields, `email` and `password`. Both authentication endpoints reject duplicate keys, unknown fields, trailing documents and implicit JSON type conversions.
+
+For a combined smoke check, replace the final `Remove-Variable body` line in the registration example with this block. It prints only the HTTP status, cache policy, token type and lifetime.
+
+```powershell
+$account = $body | ConvertFrom-Json
+$credentials = @{ email = $account.email; password = $account.password } | ConvertTo-Json
+try {
+    $login = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:8080/api/v1/auth/login' -ContentType 'application/json' -Body $credentials
+    $login.StatusCode
+    $login.Headers['Cache-Control']
+    $login.Content | ConvertFrom-Json | Select-Object tokenType, expiresIn
+} finally {
+    Remove-Variable account, credentials, login, body -ErrorAction SilentlyContinue
+}
+```
+
+Success returns HTTP 200 with `Cache-Control: no-store` and the fields `accessToken`, `tokenType` (Bearer) and `expiresIn` (1800 seconds). Treat the token as a secret. Invalid input returns 400. Unknown users and incorrect passwords return identical 401 Problem Details. Unexpected authentication failures return a generic 500.
+
+CDI assembles the use case from its three output ports. Only credential lookup opens a transaction. Password verification and signing run after that read completes.
 
 `Login` normalizes the email with the existing `Email` value object. It preserves password whitespace and accepts nonblank, well-formed input up to 72 UTF-8 bytes without enforcing the registration minimum. Invalid input stops before credential lookup.
 
@@ -210,11 +236,11 @@ The credential reader in `user.persistence` binds the normalized email to a Pana
 
 Only a verified account UUID reaches the issuer. The SmallRye JWT Build adapter loads the external symmetric JWK using the configured signing key location. It signs with HS256 and sets the UUID subject, configured issuer and audience, issuance time and expiration. The returned lifetime is the difference between expiration and issuance in seconds (1,800). The key is loaded when the issuer is constructed. Restart after rotating it.
 
-Task 3.2 passed 142 isolated unit tests, including signature and claim checks with temporary synthetic keys. These tests do not exercise live credential queries, HTTP authentication or inbound token rejection.
+Task 3.3 passed 152 isolated unit tests. Manual checks against PostgreSQL verified registration, normalized login, identical 401 bodies, 12 invalid login requests, a sanitized signing failure, no-store and HS256 signatures and claims using a temporary key. Inbound bearer token rejection is pending.
 
 ## Planned API usage
 
-Register via POST /api/v1/auth/register, then log in via POST /api/v1/auth/login using the same email and password. Send the returned access token as an Authorization: Bearer header for all protected requests.
+Send the returned access token as an Authorization: Bearer header for future protected requests.
 
 Create a category via POST /api/v1/categories:
 ```json

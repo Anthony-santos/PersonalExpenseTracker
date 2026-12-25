@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.expensetracker</groupId>
     <artifactId>personal-expense-tracker</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>0.2.0</version>
     <name>Personal Expense Tracker</name>
 
     <properties>

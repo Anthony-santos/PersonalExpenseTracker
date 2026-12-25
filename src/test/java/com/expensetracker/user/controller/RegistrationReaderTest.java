@@ -1,5 +1,6 @@
 package com.expensetracker.user.controller;
 
+import com.expensetracker.shared.controller.StrictJsonReader;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
@@ -10,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RegistrationReaderTest {
-    private final ObjectReader reader = new RegistrationReader()
+    private final ObjectReader reader = new StrictJsonReader()
             .apply(new ObjectMapper(), RegisterUserRequest.class);
 
     @ParameterizedTest

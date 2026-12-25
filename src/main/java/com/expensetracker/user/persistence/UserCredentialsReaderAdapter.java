@@ -4,6 +4,7 @@ import com.expensetracker.auth.application.model.UserCredentials;
 import com.expensetracker.auth.application.port.UserCredentialsReader;
 import com.expensetracker.user.domain.Email;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import java.util.Optional;
 
@@ -16,6 +17,7 @@ public class UserCredentialsReaderAdapter implements UserCredentialsReader {
     }
 
     @Override
+    @Transactional
     public Optional<UserCredentials> findByEmail(Email email) {
         return users.find("email = ?1", email.value()).singleResultOptional()
                 .map(row -> new UserCredentials(row.id, row.passwordHash));
