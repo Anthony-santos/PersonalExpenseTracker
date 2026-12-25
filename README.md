@@ -4,6 +4,28 @@ A planned multi-user REST API for tracking personal income and expenses, built a
 
 **Status** — Phase 2 registration has passed local verification. Login, profile retrieval and financial endpoints are pending.
 
+## Source structure
+
+Production code starts at `src/main/java/com/expensetracker`. Unit tests mirror it under `src/test/java/com/expensetracker`.
+
+```text
+user/
+  domain/                User and Email
+  application/
+    RegistrationPasswordPolicy.java
+    usecase/             Registration use case and input interface
+    port/                Repository and password hasher interfaces
+    model/               Registration command and result
+    exception/           Duplicate email error
+  controller/            HTTP endpoint, request reader and DTOs
+  persistence/           JPA entity, mapper, repository and adapter
+auth/security/           BCrypt adapter
+infrastructure/config/   CDI assembly and transaction decorator
+shared/controller/       Problem Details mapping
+```
+
+Authentication, category, transaction and report follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+
 ## Build and unit tests
 
 Use JDK 21. The wrapper downloads Maven 3.9.11 on first use. Run these commands in PowerShell from the project root.

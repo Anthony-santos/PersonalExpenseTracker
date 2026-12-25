@@ -1,4 +1,10 @@
-package com.expensetracker.user.application;
+package com.expensetracker.user.application.usecase;
+
+import com.expensetracker.user.application.exception.DuplicateEmailException;
+import com.expensetracker.user.application.model.RegisterUserCommand;
+import com.expensetracker.user.application.model.RegisterUserResult;
+import com.expensetracker.user.application.port.PasswordHasher;
+import com.expensetracker.user.application.port.UserRepository;
 
 import com.expensetracker.user.domain.Email;
 import com.expensetracker.user.domain.User;

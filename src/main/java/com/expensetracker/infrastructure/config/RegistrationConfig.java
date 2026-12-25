@@ -1,9 +1,9 @@
 package com.expensetracker.infrastructure.config;
 
-import com.expensetracker.user.application.PasswordHasher;
-import com.expensetracker.user.application.RegisterUser;
-import com.expensetracker.user.application.RegisterUserUseCase;
-import com.expensetracker.user.application.UserRepository;
+import com.expensetracker.user.application.port.PasswordHasher;
+import com.expensetracker.user.application.port.UserRepository;
+import com.expensetracker.user.application.usecase.RegisterUser;
+import com.expensetracker.user.application.usecase.RegisterUserUseCase;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;

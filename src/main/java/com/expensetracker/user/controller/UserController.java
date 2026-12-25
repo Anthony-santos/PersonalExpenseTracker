@@ -1,7 +1,7 @@
 package com.expensetracker.user.controller;
 
-import com.expensetracker.user.application.RegisterUserCommand;
-import com.expensetracker.user.application.RegisterUserUseCase;
+import com.expensetracker.user.application.model.RegisterUserCommand;
+import com.expensetracker.user.application.usecase.RegisterUserUseCase;
 import io.quarkus.resteasy.reactive.jackson.CustomDeserialization;
 import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;

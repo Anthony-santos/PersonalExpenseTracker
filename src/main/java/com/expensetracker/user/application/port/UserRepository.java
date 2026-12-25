@@ -1,4 +1,4 @@
-package com.expensetracker.user.application;
+package com.expensetracker.user.application.port;
 
 import com.expensetracker.user.domain.Email;
 import com.expensetracker.user.domain.User;

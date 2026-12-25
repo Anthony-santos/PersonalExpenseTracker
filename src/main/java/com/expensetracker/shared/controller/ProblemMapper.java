@@ -1,6 +1,6 @@
 package com.expensetracker.shared.controller;
 
-import com.expensetracker.user.application.DuplicateEmailException;
+import com.expensetracker.user.application.exception.DuplicateEmailException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.quarkus.hibernate.validator.runtime.jaxrs.ResteasyReactiveViolationException;

@@ -1,4 +1,4 @@
-package com.expensetracker.user.application;
+package com.expensetracker.user.application.exception;
 
 public final class DuplicateEmailException extends RuntimeException {
     public DuplicateEmailException() {

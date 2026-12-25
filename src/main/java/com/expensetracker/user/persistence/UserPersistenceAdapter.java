@@ -1,7 +1,7 @@
 package com.expensetracker.user.persistence;
 
-import com.expensetracker.user.application.DuplicateEmailException;
-import com.expensetracker.user.application.UserRepository;
+import com.expensetracker.user.application.exception.DuplicateEmailException;
+import com.expensetracker.user.application.port.UserRepository;
 import com.expensetracker.user.domain.Email;
 import com.expensetracker.user.domain.User;
 import jakarta.enterprise.context.ApplicationScoped;

@@ -66,6 +66,10 @@ src/main/java/com/expensetracker/
   user/
     domain/
     application/
+      usecase/
+      port/
+      model/
+      exception/
     controller/
     persistence/
   auth/
@@ -106,7 +110,12 @@ compose.yaml
 | Package | Responsibility |
 |---|---|
 | domain | Plain Java entities, immutable value objects and business invariants. |
-| application | Use cases, input/output port interfaces, and framework-independent command/result records. |
+| application | A single application policy, currently RegistrationPasswordPolicy in the user feature. |
+| application.usecase | Use case implementations and their input contracts. |
+| application.port | Output contracts implemented by persistence, security or other outer adapters. |
+| application.model | Framework-independent commands, results and internal application models. |
+| application.exception | Application errors shared across use cases and adapters. |
+| application.policy | Related policies when multiple classes justify a package. |
 | controller | REST controllers and HTTP request/response DTOs; inbound adapter. |
 | persistence | JPA entities, Panache repositories, mappers and port implementations; outbound adapter. |
 | auth/security | Authentication-specific outbound adapters such as password hashing and token issuance. |
@@ -120,12 +129,21 @@ user/
     User.java
     Email.java
   application/
-    RegisterUser.java
-    RegisterUserCommand.java
-    UserRepository.java
-    PasswordHasher.java
+    RegistrationPasswordPolicy.java
+    usecase/
+      RegisterUser.java
+      RegisterUserUseCase.java
+    port/
+      UserRepository.java
+      PasswordHasher.java
+    model/
+      RegisterUserCommand.java
+      RegisterUserResult.java
+    exception/
+      DuplicateEmailException.java
   controller/
     UserController.java
+    RegistrationReader.java
     RegisterUserRequest.java
     UserResponse.java
   persistence/
@@ -135,13 +153,19 @@ user/
     UserMapper.java
 ```
 
-Names in the example are illustrative; choose responsibility-appropriate class names. The registration controller may reside in the user feature while serving the specified /api/v1/auth/register route.
+The user feature owns the registration controller serving `/api/v1/auth/register`. Apply the same application layout to authentication (`auth`), category, transaction and report as their classes are added. Tests mirror the production package of the class under test.
 
-Do not create separate port/in, port/out, usecase, adapter/in/web or adapter/out/persistence directories by default. Input and output ports remain architectural contracts even when they share a package with use cases. Keep application command/result records separate from HTTP DTOs. Add a subpackage only when its size or a concrete architectural need justifies it.
+### ADR 001 — Organize application packages by responsibility
+
+**Accepted in Task 2.6.** The initial flat application package avoided unnecessary fragmentation while features were small. Registration grew to eight application types with different responsibilities. Finding input contracts, output ports and data models in one list became harder, and upcoming features will add more types.
+
+**Decision.** Keep the feature as the first package boundary and group application types one level below it using the table above. A lone policy stays at the application root. Create only populated packages. Avoid further divisions such as `port.in`, `port.out` and nested adapter directories. Keep HTTP DTOs separate from application models.
+
+**Consequences.** Readers can locate contracts and implementations consistently across features. The extra package level requires explicit imports and limits package-private access across groups. Keep implementation details private and expose only types and members needed by callers. The reorganization changes Java import paths without changing the REST contract, domain rules or persistence schema.
 
 The shorter hierarchy does not change the dependency rule: controllers and persistence/security adapters depend on application contracts, while application and domain remain independent of Quarkus, CDI, Panache, Jakarta Persistence, Jakarta REST, Jakarta Transactions, Jakarta Validation and infrastructure. Controllers must not call persistence adapters directly. Keep domain and JPA models separate.
 
-Use the shallow structure from the first commit. Add packages only as features need them; do not create empty scaffolding. Quarkus can start the application without a custom main class. Keep framework annotations on outer adapters/configuration only.
+Quarkus can start the application without a custom main class. Keep framework annotations on outer adapters and configuration only.
 
 ## 4. Use cases and ports
 

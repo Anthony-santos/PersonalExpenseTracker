@@ -31,6 +31,14 @@ Task 2.4 verification (2026-12-25) — 88 unit tests passed. Manual checks again
 
 Task 2.5 audit (2026-12-25) — Phase 2 registration passed clean verification with 98 unit tests. Registration now rejects non-string fields, extra or repeated keys, trailing JSON and names that cannot round-trip through PostgreSQL. All 17 invalid requests returned 400 Problem Details. Public registration, sequential duplicates, the concurrent unique constraint conflict and stored BCrypt checks passed again. A session-local read-only database check produced 500 Problem Details without persisting a row. The local database role remains a superuser. Phase 3 awaits approval.
 
+### Task 2.6 — Application Package Refactoring
+
+Post-acceptance structural refactoring before Phase 3.
+
+- [x] Group application types by responsibility, mirror test packages and update documentation. Verify unchanged registration behavior, framework independence, CDI startup and all 98 unit tests.
+
+Verification (2026-12-25) — Clean Maven verification passed all 98 tests. The compiled domain depends only on java.base and the application depends only on the domain and java.base. Quarkus started with CDI and the existing V1 schema. Manual registration returned 201 with Location, 400 for 17 invalid requests and 409 for a duplicate. Concurrent requests produced one 201 and one 409. No obsolete application imports remained.
+
 ## Phase 3 — Authentication and profile (4h)
 - [ ] Define credential lookup, password verification and token issuance ports.
 - [ ] Implement Login and GetCurrentUser use cases.

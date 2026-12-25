@@ -1,9 +1,9 @@
 package com.expensetracker.infrastructure.config;
 
-import com.expensetracker.user.application.DuplicateEmailException;
-import com.expensetracker.user.application.RegisterUserCommand;
-import com.expensetracker.user.application.RegisterUserResult;
-import com.expensetracker.user.application.RegisterUserUseCase;
+import com.expensetracker.user.application.exception.DuplicateEmailException;
+import com.expensetracker.user.application.model.RegisterUserCommand;
+import com.expensetracker.user.application.model.RegisterUserResult;
+import com.expensetracker.user.application.usecase.RegisterUserUseCase;
 import com.expensetracker.user.persistence.UserPersistenceAdapter;
 import io.quarkus.narayana.jta.TransactionRunner;
 

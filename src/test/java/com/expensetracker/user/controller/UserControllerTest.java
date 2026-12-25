@@ -1,8 +1,8 @@
 package com.expensetracker.user.controller;
 
-import com.expensetracker.user.application.RegisterUserCommand;
-import com.expensetracker.user.application.RegisterUserResult;
-import com.expensetracker.user.application.RegisterUserUseCase;
+import com.expensetracker.user.application.model.RegisterUserCommand;
+import com.expensetracker.user.application.model.RegisterUserResult;
+import com.expensetracker.user.application.usecase.RegisterUserUseCase;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.core.UriInfo;
 import org.junit.jupiter.api.Test;
