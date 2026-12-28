@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–5 are accepted. Task 6.1 implements the transaction domain and awaits owner acceptance. See the [Phase 5 verification results](BACKLOG.md#task-56--technical-acceptance-2026-12-28).
+**Current status** — Phases 1–5 and Task 6.1 are accepted. Task 6.2 implements personal transaction use cases and awaits owner acceptance. See the [Phase 5 verification results](BACKLOG.md#task-56--technical-acceptance-2026-12-28).
 
 ## Source structure
 
@@ -32,6 +32,8 @@ category/application/    Personal and family category use cases, contracts, resu
 category/persistence/    Category mapping and scoped Panache repository adapter
 category/controller/     Personal and family category routes and HTTP DTOs
 transaction/domain/      Immutable transactions and category references
+transaction/application/ Personal transaction use cases, filters and output ports
+shared/application/model/ Framework-independent page results
 shared/domain/           FinancialScope, TransactionType, Money and DateRange
 family/domain/           Family groups, memberships, invitations, roles and statuses
 family/application/      Group, invitation and membership use cases, contracts, models and errors
@@ -45,7 +47,13 @@ Planned modules `savingpot` and `report` will follow the same feature-first layo
 
 ## Transaction domain
 
-Personal entries belong to their creator. Family entries belong to a family and retain their original author through edits. A category reference must match the scope, owner and transaction type. Trusted category lookup, membership checks, persistence and HTTP routes are pending.
+Personal entries belong to their creator. Family entries belong to a family and retain their original author through edits. A category reference must match the scope, owner and transaction type.
+
+## Personal transaction use cases
+
+Create, get, list, update and delete use only the acting user's personal records. Creating or updating an entry checks the selected category through OwnedCategoryReader. Listing also checks category access when a category filter is supplied. Missing and inaccessible IDs share the same error.
+
+Type, category and inclusive date bounds combine with AND. Pages start at 0 and default to 20 items, with sizes from 1 through 100. Date descending is the default. Date and amount each support both directions with ascending transaction ID as the tie-breaker. These are application contracts tested with mocks. Transaction persistence and HTTP routes are pending.
 
 Money accepts positive BRL amounts up to 99999999999999999.99 and rejects more than two fractional digits without rounding. Descriptions contain 1–255 Unicode code points after trimming. The transaction date is required and may be in the future. Date ranges allow either or both bounds to be omitted and include both endpoints when present.
 
