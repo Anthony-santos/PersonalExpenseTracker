@@ -1,10 +1,8 @@
 package com.expensetracker.category.application.usecase;
 
-import com.expensetracker.category.application.exception.CategoryException;
 import com.expensetracker.category.application.model.CategoryResult;
 import com.expensetracker.category.application.port.CategoryRepository;
 import com.expensetracker.category.application.port.CategoryUsageReader;
-import com.expensetracker.category.domain.Category;
 import com.expensetracker.shared.domain.TransactionType;
 
 import java.util.Objects;
@@ -26,15 +24,10 @@ public final class UpdateCategory implements UpdateCategoryUseCase {
         }
         var current = PersonalCategories.find(categories, actor, categoryId);
         boolean referenced = current.type() != type
-                && PersonalCategories.query(() -> usage.isPersonalReferenced(actor, categoryId));
-        Category updated;
-        try {
-            updated = current.update(name, type, referenced);
-        } catch (IllegalStateException inUse) {
-            throw new CategoryException(CategoryException.Reason.IN_USE);
-        }
+                && CategoryOperations.query(() -> usage.isPersonalReferenced(actor, categoryId));
+        var updated = CategoryOperations.update(current, name, type, referenced);
         PersonalCategories.requireUnique(categories, updated);
-        PersonalCategories.write(() -> categories.updatePersonal(updated));
+        CategoryOperations.write(() -> categories.updatePersonal(updated));
         return CategoryResult.from(updated);
     }
 }

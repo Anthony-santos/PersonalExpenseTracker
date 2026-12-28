@@ -1,6 +1,5 @@
 package com.expensetracker.category.application.usecase;
 
-import com.expensetracker.category.application.exception.CategoryException;
 import com.expensetracker.category.application.port.CategoryRepository;
 import com.expensetracker.category.application.port.CategoryUsageReader;
 
@@ -19,12 +18,8 @@ public final class DeleteCategory implements DeleteCategoryUseCase {
     @Override
     public void execute(UUID actor, UUID categoryId) {
         var current = PersonalCategories.find(categories, actor, categoryId);
-        boolean referenced = PersonalCategories.query(() -> usage.isPersonalReferenced(actor, categoryId));
-        try {
-            current.requireDeletable(referenced);
-        } catch (IllegalStateException inUse) {
-            throw new CategoryException(CategoryException.Reason.IN_USE);
-        }
-        PersonalCategories.write(() -> categories.deletePersonal(actor, categoryId));
+        boolean referenced = CategoryOperations.query(() -> usage.isPersonalReferenced(actor, categoryId));
+        CategoryOperations.requireDeletable(current, referenced);
+        CategoryOperations.write(() -> categories.deletePersonal(actor, categoryId));
     }
 }

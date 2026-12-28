@@ -26,7 +26,7 @@ public final class CreateCategory implements CreateCategoryUseCase {
         }
         var category = Category.personal(UUID.randomUUID(), actor, name, type, clock.instant());
         PersonalCategories.requireUnique(categories, category);
-        PersonalCategories.write(() -> categories.insertPersonal(category));
+        CategoryOperations.write(() -> categories.insertPersonal(category));
         return CategoryResult.from(category);
     }
 }

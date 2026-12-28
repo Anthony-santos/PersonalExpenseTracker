@@ -17,7 +17,7 @@
 | Validation | Jakarta Validation / Hibernate Validator in HTTP adapters |
 | Documentation | SmallRye OpenAPI and Swagger UI |
 
-The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. Task 5.1 implements Category and the shared FinancialScope and TransactionType enums. Task 5.2 adds personal category use cases and output ports. Family category use cases, category adapters, transactions, saving pots and reports remain planned.
+The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. Task 5.1 implements Category and the shared FinancialScope and TransactionType enums. Task 5.2 adds personal category use cases and output ports. Task 5.3 adds family category use cases and a FamilyCategoryAccess port backed by AuthorizeFamilyAccessUseCase through an infrastructure adapter. Category persistence and HTTP adapters, transactions, saving pots and reports remain planned.
 
 ### Platform dependencies
 
@@ -200,7 +200,7 @@ Quarkus can start the application without a custom main class. Keep framework an
 | Auth | Login | UserCredentialsReader, PasswordVerifier, AccessTokenIssuer |
 | Family | Manage groups, invitations, membership, transfer and archive | Group, membership and invitation persistence ports |
 | Savingpot | Manage pots and goals, record balances and read history | Pot and movement persistence, current family access |
-| Category | CreateCategory, ListCategories, GetCategory, UpdateCategory, DeleteCategory | CategoryRepository, CategoryUsageReader |
+| Category | CreateCategory, ListCategories, GetCategory, UpdateCategory, DeleteCategory, CreateFamilyCategory, ListFamilyCategories, GetFamilyCategory, UpdateFamilyCategory, DeleteFamilyCategory | CategoryRepository, CategoryUsageReader, FamilyCategoryAccess |
 | Transaction | CreateTransaction, ListTransactions, GetTransaction, UpdateTransaction, DeleteTransaction | TransactionRepository, OwnedCategoryReader |
 | Report | Individual and family summaries, category aggregates and reserve evolution | ReportQuery |
 

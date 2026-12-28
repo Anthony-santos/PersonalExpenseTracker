@@ -7,9 +7,9 @@ import com.expensetracker.shared.domain.FinancialScope;
 
 import java.util.Locale;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 import static com.expensetracker.category.application.exception.CategoryException.Reason.*;
+import static com.expensetracker.category.application.usecase.CategoryOperations.query;
 
 final class PersonalCategories {
     private PersonalCategories() {}
@@ -39,22 +39,5 @@ final class PersonalCategories {
         if (query(() -> repository.existsOtherPersonal(candidate.userId(), candidate.type(), key, candidate.id()))) {
             throw new CategoryException(DUPLICATE_NAME);
         }
-    }
-
-    static <T> T query(Supplier<T> operation) {
-        try {
-            return operation.get();
-        } catch (CategoryException expected) {
-            throw expected;
-        } catch (RuntimeException failure) {
-            throw new CategoryException(PERSISTENCE_FAILURE);
-        }
-    }
-
-    static void write(Runnable operation) {
-        query(() -> {
-            operation.run();
-            return null;
-        });
     }
 }
