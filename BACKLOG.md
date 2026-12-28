@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–4 and Tasks 5.1–5.5 are accepted. Task 5.6 is technically complete. Phase 5 awaits owner acceptance. Phase 6 requires separate authorization.
+Phases 1–5 are accepted. Task 6.1 is technically complete and awaits owner acceptance. Task 6.2 requires separate authorization.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -183,9 +183,13 @@ Manual checks retained two synthetic accounts, two families, membership and invi
 
 ## Phase 6 — Transactions
 
+The owner accepted Phase 5 and authorized Task 6.1 on 2026-12-28.
+
+Task 6.1 verification (2026-12-28) — Clean Maven verification passed 391 tests, including 28 new isolated cases. Manual checks accepted 99999999999999999.99 and an inclusive leap-day range and rejected zero, 0.001 and 100000000000000000. Tests cover BR03–08, BR14 and immutable authorship under BR19. jdeps showed only java.base and shared domain dependencies. Category compatibility uses supplied facts. Trusted lookups and authorization remain pending.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
-| [ ] 6.1 — Transaction domain | 5.6 | Deliver transaction, Money and DateRange | Precision, limits, description, dates and immutable author | Trace boundary examples | BR03–08 and BR14 modeled |
+| [x] 6.1 — Transaction domain | 5.6 | Deliver transaction, Money and DateRange | Precision, limits, description, dates and immutable author | Trace boundary examples | BR03–08 and BR14 modeled |
 | [ ] 6.2 — Personal transaction use cases | 6.1 | Implement CRUD, category lookup, AND filters and stable paging | Foreign category, mismatch, sort and bounds | Review defaults and tie breaker | Private scope propagated on every call |
 | [ ] 6.3 — Family transaction use cases | 6.2 | Implement scoped CRUD with author checks | Owner override, former author, archive | Walk through departed author's record | History retained and scope fixed |
 | [ ] 6.4 — Persistence and database constraints | 6.3 | Migrate transactions, paired FKs and indexes, wire real category usage before writes | Mapper and conflict translation | Try mismatched FKs, referenced deletion and type change | Database rejects incompatible and in-use changes |
@@ -256,7 +260,7 @@ Use two distinct synthetic accounts A/B (never real financial data).
 - [x] Login use-case success and failure with mocked output ports.
 - [x] Issued token signature, claims and expiration metadata.
 - [x] Inbound token expiry and claim validation as isolated tests permit.
-- [ ] Money precision, positivity, magnitude; date range ordering.
+- [x] Money precision, positivity, magnitude; date range ordering.
 - [ ] Category uniqueness, ownership and in-use conflicts.
 - [ ] Transaction CRUD, type/owner compatibility, filtering and pagination validation.
 - [ ] Reports: month boundaries, zero totals, negative net result, exact decimals and acting user forwarding.

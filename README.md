@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–4 and Tasks 5.1–5.5 are accepted. [Phase 5 technical verification](BACKLOG.md#task-56--technical-acceptance-2026-12-28) passed all 363 tests and manual category checks. Phase 5 awaits owner acceptance. Phase 6 has not started.
+**Current status** — Phases 1–5 are accepted. Task 6.1 implements the transaction domain and awaits owner acceptance. See the [Phase 5 verification results](BACKLOG.md#task-56--technical-acceptance-2026-12-28).
 
 ## Source structure
 
@@ -31,7 +31,8 @@ category/domain/         Immutable personal and family categories
 category/application/    Personal and family category use cases, contracts, results and errors
 category/persistence/    Category mapping and scoped Panache repository adapter
 category/controller/     Personal and family category routes and HTTP DTOs
-shared/domain/           FinancialScope and TransactionType
+transaction/domain/      Immutable transactions and category references
+shared/domain/           FinancialScope, TransactionType, Money and DateRange
 family/domain/           Family groups, memberships, invitations, roles and statuses
 family/application/      Group, invitation and membership use cases, contracts, models and errors
 family/controller/       Group, invitation and membership endpoints and HTTP DTOs
@@ -40,7 +41,13 @@ infrastructure/config/   CDI assembly and transaction decorator
 shared/controller/       Strict JSON reader and Problem Details mapping
 ```
 
-Planned modules `transaction`, `savingpot` and `report` will follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+Planned modules `savingpot` and `report` will follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+
+## Transaction domain
+
+Personal entries belong to their creator. Family entries belong to a family and retain their original author through edits. A category reference must match the scope, owner and transaction type. Trusted category lookup, membership checks, persistence and HTTP routes are pending.
+
+Money accepts positive BRL amounts up to 99999999999999999.99 and rejects more than two fractional digits without rounding. Descriptions contain 1–255 Unicode code points after trimming. The transaction date is required and may be in the future. Date ranges allow either or both bounds to be omitted and include both endpoints when present.
 
 ## Category domain
 
