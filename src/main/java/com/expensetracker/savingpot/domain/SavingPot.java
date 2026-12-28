@@ -50,6 +50,20 @@ public record SavingPot(UUID id, UUID familyGroupId, String name, BigDecimal cur
         return new Opening(pot, Optional.of(movement));
     }
 
+    public SavingPot rename(String newName, Instant at) {
+        return change(newName, SavingPotStatus.ACTIVE, at);
+    }
+
+    public SavingPot archive(Instant at) {
+        return change(name, SavingPotStatus.ARCHIVED, at);
+    }
+
+    private SavingPot change(String newName, SavingPotStatus next, Instant at) {
+        if (status == SavingPotStatus.ARCHIVED) throw new IllegalStateException("Pot is archived");
+        if (at.isBefore(updatedAt)) throw new IllegalArgumentException("Update precedes the last change");
+        return new SavingPot(id, familyGroupId, newName, currentBalance, targetAmount, createdBy, createdAt, at, next);
+    }
+
     @Override
     public String toString() {
         return "SavingPot[id=" + id + "]";

@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–6 are accepted. Task 7.1 implements the saving pot domain and awaits owner acceptance. See the [Phase 6 verification record](BACKLOG.md#task-67--technical-acceptance-2026-12-28).
+**Current status** — Phases 1–6 and Task 7.1 are accepted. Task 7.2 implements saving pot management and awaits owner acceptance. See the [Phase 6 verification record](BACKLOG.md#task-67--technical-acceptance-2026-12-28).
 
 ## Source structure
 
@@ -36,6 +36,7 @@ transaction/application/ Personal and family transaction use cases, filters and 
 transaction/persistence/ Scoped Panache queries, entity mapping and live category usage
 transaction/controller/  Authenticated personal and family transaction routes and HTTP DTOs
 savingpot/domain/        Immutable family saving pots, statuses and balance movements
+savingpot/application/   Family access, pot management use cases and repository contracts
 shared/application/model/ Framework-independent page results
 shared/domain/           FinancialScope, TransactionType, Money and DateRange
 family/domain/           Family groups, memberships, invitations, roles and statuses
@@ -52,7 +53,11 @@ The planned `report` module will follow the same feature-first layout. A single 
 
 A saving pot belongs to one family and has a nonblank name, a nonnegative BRL balance and an optional positive target. An opening balance of zero produces no movement. Opening with BRL 100.00 records a change from 0.00 to 100.00. Each movement keeps both balances and derives the signed difference. A change from 150.00 to 120.00 records −30.00. Movements do not create income or expenses.
 
-Only the domain model is available. Management use cases, goal calculations, persistence and HTTP routes remain pending.
+## Saving pot management
+
+Current owners and members can create, list, retrieve, rename and archive pots in their family. Lists include archived pots. Archived pots remain readable and reserve their names. Name comparisons ignore case and surrounding whitespace within a family. Rename and archive require the current version and preserve the creator, balance and optional target.
+
+These operations are available in the application layer with mocked storage in unit tests. Balance changes, movement history queries, goal calculations, persistence and HTTP routes remain pending.
 
 ## Transaction domain
 

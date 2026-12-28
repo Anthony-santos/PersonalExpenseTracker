@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–6 are accepted. Task 7.1 is technically complete and awaits owner acceptance. Task 7.2 requires separate authorization.
+Phases 1–6 and Task 7.1 are accepted. Task 7.2 is technically complete and awaits owner acceptance. Task 7.3 requires separate authorization.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -246,10 +246,14 @@ The owner accepted Phase 6 and authorized Task 7.1 on 2026-12-28.
 
 Task 7.1 verification (2026-12-28) — Clean Maven verification passed all 511 isolated tests, including 32 new domain cases. Manual Java checks confirmed that BRL 0.00 opens without a movement and BRL 100.00 produces a single movement from zero with a +100.00 delta. Tests covered identity, timestamps, names, nonnegative balances, optional positive targets, precision, magnitude, unchanged balances and signed changes. jdeps showed only java.base and the shared domain. Family authorization, name uniqueness, management operations and persistence remain pending.
 
+The owner accepted Task 7.1 and authorized Task 7.2 on 2026-12-28.
+
+Task 7.2 verification (2026-12-28) — Clean Maven verification passed 526 isolated tests, including 15 new cases. Both current roles managed active pots. Tests covered membership revocation, family boundaries, archived reads, rejected writes, reserved names, stale versions and preservation of balances, goals and authorship. Creation passes the pot and optional opening movement together. jdeps confirmed only java.base and saving pot and shared domain dependencies. Storage was mocked. Database uniqueness, atomic writes and optimistic locking remain pending.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
 | [x] 7.1 — Saving pot domain | 6.7 | Define reserve and immutable movement models | Zero, negative, precision and name | Trace opening examples | Only valid balances accepted |
-| [ ] 7.2 — Saving pot management use cases | 7.1 | Implement create, list, detail, rename and archive | Archived names and family boundaries | Inspect role scenarios | Both roles manage active pots only |
+| [x] 7.2 — Saving pot management use cases | 7.1 | Implement create, list, detail, rename and archive | Archived names and family boundaries | Inspect role scenarios | Both roles manage active pots only |
 | [ ] 7.3 — Balance update and movement use cases | 7.2 | Calculate signed changes and expose history | Opening, increases, withdrawals, corrections and no-op | Trace 100 to 150 to 120 | Only +50 and −30 follow opening |
 | [ ] 7.4 — Optional financial goals | 7.3 | Set, change, remove and compute goals | Absent, invalid, reached and exceeded | Check uncapped examples | Goal changes never append movements |
 | [ ] 7.5 — Persistence and Flyway migrations | 7.4 | Map versioned pots and append-only movements | Mapping and constraint errors | Migrate and attempt invalid balances and history edits | Constraints and history protection verified |
