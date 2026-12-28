@@ -16,6 +16,9 @@ public final class StrictJsonReader implements BiFunction<ObjectMapper, Type, Ob
     public ObjectReader apply(ObjectMapper mapper, Type type) {
         // Only endpoints opting into this reader use strict JSON parsing.
         ObjectMapper strict = mapper.copy();
+        strict.coercionConfigFor(Long.class)
+                .setCoercion(CoercionInputShape.String, CoercionAction.Fail)
+                .setCoercion(CoercionInputShape.Float, CoercionAction.Fail);
         strict.coercionConfigFor(BigDecimal.class)
                 .setCoercion(CoercionInputShape.String, CoercionAction.Fail)
                 .setCoercion(CoercionInputShape.EmptyString, CoercionAction.Fail);

@@ -3,6 +3,7 @@ package com.expensetracker.savingpot.domain;
 import com.expensetracker.shared.domain.Money;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Objects;
@@ -50,6 +51,34 @@ public record SavingPot(UUID id, UUID familyGroupId, String name, BigDecimal cur
         return new Opening(pot, Optional.of(movement));
     }
 
+    public record BalanceChange(SavingPot pot, SavingPotMovement movement) {}
+
+    public Optional<BalanceChange> setBalance(BigDecimal value, String description, UUID actor,
+                                               Instant at, UUID movementId) {
+        if (status == SavingPotStatus.ARCHIVED) throw new IllegalStateException("Pot is archived");
+        if (at.isBefore(updatedAt)) throw new IllegalArgumentException("Movement precedes the last change");
+        if (value == null) throw new IllegalArgumentException("Balance is required");
+        var next = balance(value);
+        if (currentBalance.equals(next)) return Optional.empty();
+        var movement = new SavingPotMovement(movementId, id, currentBalance, next, description, actor, at);
+        var updated = new SavingPot(id, familyGroupId, name, next, targetAmount, createdBy, createdAt, at, status);
+        return Optional.of(new BalanceChange(updated, movement));
+    }
+
+    public BigDecimal progress() {
+        return targetAmount == null ? null
+                : currentBalance.movePointRight(2).divide(targetAmount, 2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal remainingAmount() {
+        return targetAmount == null ? null : targetAmount.subtract(currentBalance).max(ZERO);
+    }
+
+    public SavingPot withTarget(BigDecimal target, Instant at) {
+        requireChange(at);
+        return new SavingPot(id, familyGroupId, name, currentBalance, target, createdBy, createdAt, at, status);
+    }
+
     public SavingPot rename(String newName, Instant at) {
         return change(newName, SavingPotStatus.ACTIVE, at);
     }
@@ -59,9 +88,13 @@ public record SavingPot(UUID id, UUID familyGroupId, String name, BigDecimal cur
     }
 
     private SavingPot change(String newName, SavingPotStatus next, Instant at) {
+        requireChange(at);
+        return new SavingPot(id, familyGroupId, newName, currentBalance, targetAmount, createdBy, createdAt, at, next);
+    }
+
+    private void requireChange(Instant at) {
         if (status == SavingPotStatus.ARCHIVED) throw new IllegalStateException("Pot is archived");
         if (at.isBefore(updatedAt)) throw new IllegalArgumentException("Update precedes the last change");
-        return new SavingPot(id, familyGroupId, newName, currentBalance, targetAmount, createdBy, createdAt, at, next);
     }
 
     @Override

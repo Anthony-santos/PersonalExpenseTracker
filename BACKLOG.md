@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–6 and Task 7.1 are accepted. Task 7.2 is technically complete and awaits owner acceptance. Task 7.3 requires separate authorization.
+Phases 1–6 and Tasks 7.1–7.2 are accepted. Phase 7 is technically complete and awaits owner acceptance. Phase 8 requires separate authorization.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -250,16 +250,30 @@ The owner accepted Task 7.1 and authorized Task 7.2 on 2026-12-28.
 
 Task 7.2 verification (2026-12-28) — Clean Maven verification passed 526 isolated tests, including 15 new cases. Both current roles managed active pots. Tests covered membership revocation, family boundaries, archived reads, rejected writes, reserved names, stale versions and preservation of balances, goals and authorship. Creation passes the pot and optional opening movement together. jdeps confirmed only java.base and saving pot and shared domain dependencies. Storage was mocked. Database uniqueness, atomic writes and optimistic locking remain pending.
 
+The owner accepted Task 7.2 and authorized Tasks 7.3–7.8 in sequence on 2026-12-28.
+
+Task 7.3 verification (2026-12-28) — Clean Maven verification passed 532 isolated tests. The opening, 100 → 150 → 120 trace and a subsequent correction preserved signed history. Unchanged balances skipped persistence. Tests covered stale versions, invalid amounts, archive, history isolation and backdating.
+
+Task 7.4 verification (2026-12-28) — Clean Maven verification passed 536 isolated tests. Set, change, clear and combined rename checks passed. BRL 100 against targets of 300, 100 and 80 yielded 33.33%, 100.00% and 125.00%. Goal-only changes preserved balances and did not append movements.
+
+Task 7.5 verification (2026-12-28) — Clean Maven verification passed 541 isolated tests. Packaged startup migrated to V5. Rollback-only checks using a temporary non-superuser with table DML privileges rejected movement edits and deletes, unpaired changes, invalid balances, goals, deltas, reactivation and reuse of archived names. The role and fixtures were rolled back.
+
+Task 7.6 verification (2026-12-28) — Clean Maven verification passed 545 isolated tests. Manual CDI calls with unused-bean removal disabled raced two writers against version 1. One produced version 2, the other returned STALE_VERSION. A forced duplicate movement ID rolled back a flushed balance change. Balance 150.00, version 2 and both history rows remained intact. One synthetic account, family and pot remain.
+
+Task 7.7 verification (2026-12-28) — Clean Maven verification passed 562 isolated tests. All seven packaged routes ran against V5. The 100 → 150 → 120 trace returned +50 and −30. Unchanged balance returned 204, stale and archived writes returned 409 and malformed input returned 400. Combined PATCH, goal omission and clearing preserved three movements. One synthetic account, family and archived pot remain.
+
+Task 7.8 verification (2026-12-28) — Clean Maven verification passed 562 isolated tests. FR17–19 passed. Two synthetic users in two families exercised parent isolation, rename, optional goals, removal and both archive states. An equal-version HTTP race returned one 201 and one 409. The zero opening had empty history. Signed movements +100, +50, −30 and +5 reconciled to 125.00. Goals reached 100% and 250% before clearing. Unchanged and goal-only writes appended nothing. All four stored pots reconciled against nine movements with no broken links. The transaction count stayed at three. This check retained two accounts, two families, two pots and four movements. V1–V5 validated. jdeps found only java.base and saving pot and shared domain dependencies in the core.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
 | [x] 7.1 — Saving pot domain | 6.7 | Define reserve and immutable movement models | Zero, negative, precision and name | Trace opening examples | Only valid balances accepted |
 | [x] 7.2 — Saving pot management use cases | 7.1 | Implement create, list, detail, rename and archive | Archived names and family boundaries | Inspect role scenarios | Both roles manage active pots only |
-| [ ] 7.3 — Balance update and movement use cases | 7.2 | Calculate signed changes and expose history | Opening, increases, withdrawals, corrections and no-op | Trace 100 to 150 to 120 | Only +50 and −30 follow opening |
-| [ ] 7.4 — Optional financial goals | 7.3 | Set, change, remove and compute goals | Absent, invalid, reached and exceeded | Check uncapped examples | Goal changes never append movements |
-| [ ] 7.5 — Persistence and Flyway migrations | 7.4 | Map versioned pots and append-only movements | Mapping and constraint errors | Migrate and attempt invalid balances and history edits | Constraints and history protection verified |
-| [ ] 7.6 — Transaction and concurrency control | 7.5 | Wrap version checks and paired writes atomically | Mock stale and append failures | Race writers and force rollback | One winner and no partial writes |
-| [ ] 7.7 — REST endpoints | 7.6 | Expose seven pot operations and signed receipts | Version, input and error mapping | Check history, archive and stale responses | Correct deltas and 409 conflicts |
-| [ ] 7.8 — Technical acceptance | 7.7 | Record FR17–19 findings | Run pot regressions | Reconcile history and transaction counts | Balances traceable without cash-flow effects |
+| [x] 7.3 — Balance update and movement use cases | 7.2 | Calculate signed changes and expose history | Opening, increases, withdrawals, corrections and no-op | Trace 100 to 150 to 120 | Only +50 and −30 follow opening |
+| [x] 7.4 — Optional financial goals | 7.3 | Set, change, remove and compute goals | Absent, invalid, reached and exceeded | Check uncapped examples | Goal changes never append movements |
+| [x] 7.5 — Persistence and Flyway migrations | 7.4 | Map versioned pots and append-only movements | Mapping and constraint errors | Migrate and attempt invalid balances and history edits | Constraints and history protection verified |
+| [x] 7.6 — Transaction and concurrency control | 7.5 | Wrap version checks and paired writes atomically | Mock stale and append failures | Race writers and force rollback | One winner and no partial writes |
+| [x] 7.7 — REST endpoints | 7.6 | Expose seven pot operations and signed receipts | Version, input and error mapping | Check history, archive and stale responses | Correct deltas and 409 conflicts |
+| [x] 7.8 — Technical acceptance | 7.7 | Record FR17–19 findings | Run pot regressions | Reconcile history and transaction counts | Balances traceable without cash-flow effects |
 
 ## Phase 8 — Reports
 

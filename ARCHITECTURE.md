@@ -17,7 +17,7 @@
 | Validation | Jakarta Validation / Hibernate Validator in HTTP adapters |
 | Documentation | SmallRye OpenAPI and Swagger UI |
 
-The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. Task 5.1 implements Category and the shared FinancialScope and TransactionType enums. Task 5.2 adds personal category use cases and output ports. Task 5.3 adds family category use cases and a FamilyCategoryAccess port backed by AuthorizeFamilyAccessUseCase through an infrastructure adapter. Task 5.4 adds V3 and a scoped Panache repository adapter. Task 5.5 exposes both sets of category endpoints. CategoryConfig wraps each operation in a transaction so family authorization and mutation share the same lock lifetime. Task 6.1 adds the transaction domain and shared Money and DateRange values. Task 6.2 adds personal transaction use cases and actor-scoped repository and category reader ports. Task 6.3 adds family transaction use cases. Task 6.4 adds V4, scoped Panache persistence and live category reference checks. Task 6.5 adds authenticated personal and family transaction controllers. They share request parsing, filters and page mapping. Only the family response includes familyGroupId and createdBy. Task 7.1 adds the saving pot domain. Task 7.2 adds saving pot management use cases. Balance and goal use cases, persistence, endpoints and reports remain planned.
+The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. Task 5.1 implements Category and the shared FinancialScope and TransactionType enums. Task 5.2 adds personal category use cases and output ports. Task 5.3 adds family category use cases and a FamilyCategoryAccess port backed by AuthorizeFamilyAccessUseCase through an infrastructure adapter. Task 5.4 adds V3 and a scoped Panache repository adapter. Task 5.5 exposes both sets of category endpoints. CategoryConfig wraps each operation in a transaction so family authorization and mutation share the same lock lifetime. Task 6.1 adds the transaction domain and shared Money and DateRange values. Task 6.2 adds personal transaction use cases and actor-scoped repository and category reader ports. Task 6.3 adds family transaction use cases. Task 6.4 adds V4, scoped Panache persistence and live category reference checks. Task 6.5 adds authenticated personal and family transaction controllers. They share request parsing, filters and page mapping. Only the family response includes familyGroupId and createdBy. Task 7.1 adds the saving pot domain. Task 7.2 adds saving pot management use cases. Tasks 7.3–7.8 add signed movement history, optional goals, V5 persistence, transactional CDI assembly and seven authenticated saving pot routes. Reports remain planned.
 
 ### Platform dependencies
 
@@ -199,7 +199,7 @@ Quarkus can start the application without a custom main class. Keep framework an
 | User | RegisterUser, GetCurrentUser | UserRepository, PasswordHasher |
 | Auth | Login | UserCredentialsReader, PasswordVerifier, AccessTokenIssuer |
 | Family | Manage groups, invitations, membership, transfer and archive | Group, membership and invitation persistence ports |
-| Saving pot | CreateSavingPot, ListSavingPots, GetSavingPot, RenameSavingPot, ArchiveSavingPot | SavingPotRepository, FamilySavingPotAccess |
+| Saving pot | CreateSavingPot, ListSavingPots, GetSavingPot, RenameSavingPot, UpdateSavingPot, ArchiveSavingPot, SetSavingPotBalance, ListSavingPotMovements | SavingPotRepository, FamilySavingPotAccess |
 | Category | CreateCategory, ListCategories, GetCategory, UpdateCategory, DeleteCategory, CreateFamilyCategory, ListFamilyCategories, GetFamilyCategory, UpdateFamilyCategory, DeleteFamilyCategory | CategoryRepository, CategoryUsageReader, FamilyCategoryAccess |
 | Transaction | CreateTransaction, ListTransactions, GetTransaction, UpdateTransaction, DeleteTransaction, CreateFamilyTransaction, ListFamilyTransactions, GetFamilyTransaction, UpdateFamilyTransaction, DeleteFamilyTransaction | TransactionRepository, OwnedCategoryReader, FamilyTransactionAccess |
 | Report | Individual and family summaries, category aggregates and reserve evolution | ReportQuery |
@@ -286,6 +286,7 @@ erDiagram
     SAVING_POT_MOVEMENTS {
       uuid id PK
       uuid saving_pot_id FK
+      bigint pot_version
       numeric previous_balance
       numeric new_balance
       numeric amount_changed
@@ -391,11 +392,15 @@ Embedding permissions in JWTs would delay revocation. Live checks add reads and 
 
 ### ADR 004 — Saving Pots and Immutable Movement History
 
-**Accepted for Specification 2.0, domain implemented in Task 7.1.** A reserve tracks a balance independently of cash flow. Optional positive goals support uncapped progress and nonnegative remaining amounts. The domain stays free of JPA. Store an optimistic version on the JPA entity.
+**Accepted for Specification 2.0, implemented in Phase 7.** A reserve tracks a balance independently of cash flow. Optional positive goals support uncapped progress and nonnegative remaining amounts. The domain stays free of JPA. Store an optimistic version on the JPA entity.
 
 SavingPot.open returns the immutable pot together with its optional opening movement. Reconstructing a stored pot does not generate history. Balances allow zero and reuse Money validation for positive values. SavingPotMovement derives amountChanged from the two balances, so callers cannot supply a contradictory delta. The caller supplies trusted actor IDs and server timestamps.
 
-FamilySavingPotAccessAdapter delegates to the family authorization use case for each operation. SavingPotResult pairs an immutable pot with its storage version. Rename and archive compare the supplied version with the current one and forward it to the repository for an atomic check. The insert contract accepts the entire opening. The future adapter must enforce uniqueness across all statuses, preserve archived records and reject stale writes even after the application check.
+FamilySavingPotAccessAdapter delegates to the family authorization use case for each operation. SavingPotResult pairs an immutable pot with its storage version. Rename and archive compare the supplied version with the current one and forward it to the repository for an atomic check. The insert contract accepts the entire opening.
+
+SavingPotConfig keeps authorization, the version comparison, pot flush and history append inside one transaction. Hibernate uses @Version on the pot. V5 reserves normalized names across active and archived pots. A unique pot and version pair orders movements even when timestamps coincide. Version gaps are expected after metadata changes. A deferred trigger rejects unpaired balance changes at commit. Another trigger verifies continuity and rejects history updates and deletes. The adapter translates stale writes at flush or commit.
+
+Progress is uncapped and rounded to two percentage decimal places with HALF_UP. A missing target yields null for progress and remaining amount. Only the percentage is rounded. Monetary inputs with excessive scale are rejected before persistence.
 
 ```mermaid
 flowchart TD

@@ -3,6 +3,7 @@ package com.expensetracker.shared.controller;
 import com.expensetracker.auth.application.exception.InvalidCredentialsException;
 import com.expensetracker.category.application.exception.CategoryException;
 import com.expensetracker.family.application.exception.FamilyException;
+import com.expensetracker.savingpot.application.exception.SavingPotException;
 import com.expensetracker.transaction.application.exception.TransactionException;
 import com.expensetracker.user.application.exception.DuplicateEmailException;
 import com.expensetracker.user.application.exception.UserNotFoundException;
@@ -68,6 +69,19 @@ public class ProblemMapper {
             case NOT_FOUND -> problem(Response.Status.NOT_FOUND, "Resource not found.", uri);
             case INSUFFICIENT_PERMISSION -> problem(Response.Status.FORBIDDEN, "Insufficient permission.", uri);
             case ARCHIVED -> problem(Response.Status.CONFLICT, "Family is archived.", uri);
+            case CONFLICT -> problem(Response.Status.CONFLICT, "Operation conflicts with the current state.", uri);
+            case PERSISTENCE_FAILURE -> unexpected(uri);
+        };
+    }
+
+    @ServerExceptionMapper
+    public Response savingPot(SavingPotException failure, UriInfo uri) {
+        return switch (failure.reason()) {
+            case NOT_FOUND -> problem(Response.Status.NOT_FOUND, "Resource not found.", uri);
+            case INSUFFICIENT_PERMISSION -> problem(Response.Status.FORBIDDEN, "Insufficient permission.", uri);
+            case ARCHIVED -> problem(Response.Status.CONFLICT, "Family or saving pot is archived.", uri);
+            case DUPLICATE_NAME -> problem(Response.Status.CONFLICT, "Saving pot name already exists.", uri);
+            case STALE_VERSION -> problem(Response.Status.CONFLICT, "Refresh the saving pot and retry.", uri);
             case CONFLICT -> problem(Response.Status.CONFLICT, "Operation conflicts with the current state.", uri);
             case PERSISTENCE_FAILURE -> unexpected(uri);
         };

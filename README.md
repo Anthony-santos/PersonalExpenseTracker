@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–6 and Task 7.1 are accepted. Task 7.2 implements saving pot management and awaits owner acceptance. See the [Phase 6 verification record](BACKLOG.md#task-67--technical-acceptance-2026-12-28).
+**Current status** — Phases 1–6 and Tasks 7.1–7.2 are accepted. [Phase 7 technical verification](BACKLOG.md#phase-7--saving-pots) passed all 562 unit tests and manual database and HTTP checks. Phase 7 awaits owner acceptance. Phase 8 has not started.
 
 ## Source structure
 
@@ -37,6 +37,8 @@ transaction/persistence/ Scoped Panache queries, entity mapping and live categor
 transaction/controller/  Authenticated personal and family transaction routes and HTTP DTOs
 savingpot/domain/        Immutable family saving pots, statuses and balance movements
 savingpot/application/   Family access, pot management use cases and repository contracts
+savingpot/persistence/   Versioned pots and append-only movement history
+savingpot/controller/    Authenticated family saving pot routes and HTTP DTOs
 shared/application/model/ Framework-independent page results
 shared/domain/           FinancialScope, TransactionType, Money and DateRange
 family/domain/           Family groups, memberships, invitations, roles and statuses
@@ -57,7 +59,23 @@ A saving pot belongs to one family and has a nonblank name, a nonnegative BRL ba
 
 Current owners and members can create, list, retrieve, rename and archive pots in their family. Lists include archived pots. Archived pots remain readable and reserve their names. Name comparisons ignore case and surrounding whitespace within a family. Rename and archive require the current version and preserve the creator, balance and optional target.
 
-These operations are available in the application layer with mocked storage in unit tests. Balance changes, movement history queries, goal calculations, persistence and HTTP routes remain pending.
+## Saving pot HTTP API
+
+Use a bearer token and the collection path `/api/v1/families/{familyId}/saving-pots`. Send JSON numbers for BRL amounts. Use the latest version from the server for each change.
+
+| Method | Relative path | Example body | Success |
+| --- | --- | --- | --- |
+| POST | Collection | `{"name":"Travel","initialBalance":100.00,"targetAmount":200.00}` | 201 pot with Location |
+| GET | Collection | — | 200 array including archived pots |
+| GET | `/{potId}` | — | 200 pot |
+| PATCH | `/{potId}` | `{"version":1,"name":"Trip","targetAmount":250.00}` | 200 updated pot |
+| POST | `/{potId}/movements` | `{"version":2,"newBalance":150.00,"description":"Deposit"}` | 201 receipt or 204 if unchanged |
+| GET | `/{potId}/movements` | — | 200 history in recording order |
+| POST | `/{potId}/archive` | `{"version":3}` | 204 |
+
+The example balance change returns an amountChanged of +50.00. Submit an absolute new balance to correct an earlier entry. A zero opening, unchanged balance or goal-only edit creates no movement. Omitting targetAmount on PATCH preserves it. Sending null clears it. Progress is uncapped and rounded half up to two percentage decimals. Remaining amount never falls below zero. Both are null without a goal.
+
+Invalid data returns 400 and inaccessible resources return 404. Archived writes, duplicate names and stale versions return 409. After a stale write, retrieve the pot and review its new balance before retrying. Archived pots and their history remain readable to authorized members.
 
 ## Transaction domain
 
@@ -266,7 +284,7 @@ docker compose up -d --wait postgres
 .\mvnw.cmd quarkus:dev
 ```
 
-Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates users, V2 adds the three family tables, V3 creates categories and V4 creates transactions. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate validates user, family, category and transaction mappings at startup.
+Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates users, V2 adds the three family tables, V3 creates categories, V4 creates transactions and V5 adds saving pots and movements. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate validates user, family, category, transaction and saving pot mappings at startup.
 
 In a second PowerShell window at the project root, inspect the history and table definition.
 
