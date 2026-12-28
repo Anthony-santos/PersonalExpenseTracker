@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–5 and Tasks 6.1–6.6 are accepted. [Phase 6 technical verification](BACKLOG.md#task-67--technical-acceptance-2026-12-28) passed 479 unit tests and manual transaction checks. Phase 6 awaits owner acceptance. Phase 7 has not started.
+**Current status** — Phases 1–6 are accepted. Task 7.1 implements the saving pot domain and awaits owner acceptance. See the [Phase 6 verification record](BACKLOG.md#task-67--technical-acceptance-2026-12-28).
 
 ## Source structure
 
@@ -35,6 +35,7 @@ transaction/domain/      Immutable transactions and category references
 transaction/application/ Personal and family transaction use cases, filters and output ports
 transaction/persistence/ Scoped Panache queries, entity mapping and live category usage
 transaction/controller/  Authenticated personal and family transaction routes and HTTP DTOs
+savingpot/domain/        Immutable family saving pots, statuses and balance movements
 shared/application/model/ Framework-independent page results
 shared/domain/           FinancialScope, TransactionType, Money and DateRange
 family/domain/           Family groups, memberships, invitations, roles and statuses
@@ -45,7 +46,13 @@ infrastructure/config/   CDI assembly and transaction decorator
 shared/controller/       Strict JSON reader and Problem Details mapping
 ```
 
-Planned modules `savingpot` and `report` will follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+The planned `report` module will follow the same feature-first layout. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+
+## Saving pot domain
+
+A saving pot belongs to one family and has a nonblank name, a nonnegative BRL balance and an optional positive target. An opening balance of zero produces no movement. Opening with BRL 100.00 records a change from 0.00 to 100.00. Each movement keeps both balances and derives the signed difference. A change from 150.00 to 120.00 records −30.00. Movements do not create income or expenses.
+
+Only the domain model is available. Management use cases, goal calculations, persistence and HTTP routes remain pending.
 
 ## Transaction domain
 

@@ -1,0 +1,57 @@
+package com.expensetracker.savingpot.domain;
+
+import com.expensetracker.shared.domain.Money;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+public record SavingPot(UUID id, UUID familyGroupId, String name, BigDecimal currentBalance,
+                        BigDecimal targetAmount, UUID createdBy, Instant createdAt, Instant updatedAt,
+                        SavingPotStatus status) {
+    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
+
+    public SavingPot {
+        Objects.requireNonNull(id, "Pot ID is required");
+        Objects.requireNonNull(familyGroupId, "Family ID is required");
+        Objects.requireNonNull(createdBy, "Creator is required");
+        Objects.requireNonNull(createdAt, "Creation time is required");
+        Objects.requireNonNull(updatedAt, "Update time is required");
+        Objects.requireNonNull(status, "Pot status is required");
+        if (updatedAt.isBefore(createdAt)) {
+            throw new IllegalArgumentException("Update precedes creation");
+        }
+        if (name == null || name.isBlank() || name.indexOf('\0') >= 0
+                || !StandardCharsets.UTF_8.newEncoder().canEncode(name)) {
+            throw new IllegalArgumentException("Pot name must be valid nonblank text");
+        }
+        name = name.strip();
+        currentBalance = balance(currentBalance);
+        if (targetAmount != null) targetAmount = new Money(targetAmount).value();
+    }
+
+    static BigDecimal balance(BigDecimal amount) {
+        Objects.requireNonNull(amount, "Balance is required");
+        if (amount.signum() == 0 && amount.scale() <= 2) return ZERO;
+        return new Money(amount).value();
+    }
+
+    public record Opening(SavingPot pot, Optional<SavingPotMovement> movement) {}
+
+    public static Opening open(UUID id, UUID familyGroupId, String name, BigDecimal initialBalance,
+                               BigDecimal targetAmount, UUID creator, Instant at, UUID movementId) {
+        var pot = new SavingPot(id, familyGroupId, name, initialBalance, targetAmount,
+                creator, at, at, SavingPotStatus.ACTIVE);
+        if (pot.currentBalance.signum() == 0) return new Opening(pot, Optional.empty());
+        var movement = new SavingPotMovement(movementId, id, ZERO, pot.currentBalance, null, creator, at);
+        return new Opening(pot, Optional.of(movement));
+    }
+
+    @Override
+    public String toString() {
+        return "SavingPot[id=" + id + "]";
+    }
+}
