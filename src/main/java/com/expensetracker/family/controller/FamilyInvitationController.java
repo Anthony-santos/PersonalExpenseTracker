@@ -14,7 +14,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
 
-import static com.expensetracker.family.controller.FamilyIds.parse;
+import static com.expensetracker.shared.controller.RequestIds.parse;
 
 @Path("/api/v1")
 @Authenticated

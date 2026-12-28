@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–4 and Tasks 5.1–5.3 are accepted. Task 5.4 implements category persistence and awaits owner acceptance. Category HTTP endpoints remain planned.
+**Current status** — Phases 1–4 and Tasks 5.1–5.5 are accepted. [Phase 5 technical verification](BACKLOG.md#task-56--technical-acceptance-2026-12-28) passed all 363 tests and manual category checks. Phase 5 awaits owner acceptance. Phase 6 has not started.
 
 ## Source structure
 
@@ -30,6 +30,7 @@ auth/
 category/domain/         Immutable personal and family categories
 category/application/    Personal and family category use cases, contracts, results and errors
 category/persistence/    Category mapping and scoped Panache repository adapter
+category/controller/     Personal and family category routes and HTTP DTOs
 shared/domain/           FinancialScope and TransactionType
 family/domain/           Family groups, memberships, invitations, roles and statuses
 family/application/      Group, invitation and membership use cases, contracts, models and errors
@@ -61,7 +62,21 @@ The family owns the category and the authenticated actor is recorded as its crea
 
 ## Category persistence
 
-V3 enforces exclusive ownership and immutable identity, authorship and creation time. Separate unique indexes compare trimmed names case-insensitively per user or family and transaction type. The adapter scopes reads and mutations by owner and scope. Only violations of the two name indexes map to duplicate names. Category write transactions and HTTP wiring remain pending. Task 6.4 adds transaction references and the live usage check.
+V3 enforces exclusive ownership and immutable identity, authorship and creation time. Separate unique indexes compare trimmed names case-insensitively per user or family and transaction type. The adapter scopes reads and mutations by owner and scope. Only violations of the two name indexes map to duplicate names. Each operation runs in a transaction. The temporary usage reader reports no references because V3 has no financial transactions. Task 6.4 adds transaction references and the live usage check.
+
+## Category HTTP API
+
+Send a bearer token to `/api/v1/categories` for personal categories or `/api/v1/families/{familyId}/categories` for a family. Use the same operations on either collection.
+
+| Method | Path relative to collection | Result |
+| --- | --- | --- |
+| POST | Collection | 201 with Location and category |
+| GET | Collection, optionally `?type=EXPENSE` or `?type=INCOME` | 200 array |
+| GET | `/{id}` | 200 category |
+| PUT | `/{id}` | 200 updated category |
+| DELETE | `/{id}` | 204 without a body |
+
+POST and PUT require JSON with exactly two string fields, for example `{"name":"Groceries","type":"EXPENSE"}`. Responses include id, name, type and createdAt. Family responses also include familyGroupId and createdBy. Invalid data returns 400, inaccessible categories return 404 and duplicate names or archived writes return 409.
 
 ## Family domain
 

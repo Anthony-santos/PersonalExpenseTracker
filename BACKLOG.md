@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–4 and Tasks 5.1–5.3 are accepted. Task 5.4 is technically complete and awaits owner acceptance. Task 5.5 requires separate authorization.
+Phases 1–4 and Tasks 5.1–5.5 are accepted. Task 5.6 is technically complete. Phase 5 awaits owner acceptance. Phase 6 requires separate authorization.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -155,14 +155,31 @@ The owner accepted Task 5.3 and authorized Task 5.4 on 2026-12-28.
 
 Task 5.4 verification (2026-12-28) — Clean Maven verification passed 344 tests, including 10 new persistence cases. jdeps confirmed core independence. Packaged startup applied V3 and validated mappings. Restart required no migration. PostgreSQL rejected mixed ownership, personal author mismatch, reassignment and duplicate names. Separate owners and types accepted matching names. Concurrent case variants blocked in both scopes and retries succeeded after rollback. No test categories remained. HTTP checks await 5.5 and transaction references await 6.4.
 
+The owner accepted Task 5.4 and authorized Task 5.5 on 2026-12-28.
+
+Task 5.5 verification (2026-12-28) — Clean Maven verification passed 363 isolated tests, including 19 new cases. Packaged HTTP checks against PostgreSQL covered personal and family CRUD, Location headers, response fields, type filters, 400 for invalid input, 401 without authentication, 404 for foreign reads and mutations and mixed scopes, and 409 for case variants. The two synthetic accounts and one family remain. Both test categories were deleted through their respective routes. Transaction usage remains pending until Task 6.4.
+
+The owner accepted Task 5.5 and authorized Task 5.6 on 2026-12-28.
+
+### Task 5.6 — Technical acceptance (2026-12-28)
+
+Clean Maven verification passed all 363 isolated tests, including 89 category and access adapter cases, with zero failures, errors or skips. jdeps confirmed only java.base and category and shared domain dependencies in the category core. Packaged startup validated V1–V3 without applying migrations.
+
+- FR04–05 — Two accounts created same-name personal categories before joining any family. Income and expense names coexisted. Filtering, retrieval, updates and deletion succeeded. Missing authentication returned 401, invalid type returned 400 and foreign reads, updates and deletes returned 404.
+- FR15 — Two families used the same name independently. A member created a category and both roles updated it without changing its author. Membership removal immediately blocked reads and mutations with the original token. Wrong parents and mixed scopes returned 404. Archived reads succeeded and all three write operations returned 409.
+- BR09 and BR19 — Concurrent case variants produced one 201 and one 409 in each scope. PostgreSQL reported both scoped name indexes and both composite keys valid, owner checks validated and the identity trigger enabled.
+- BR10–11 — Unit tests cover referenced categories in both scopes using simulated usage. V3 has no transaction table. Task 6.4 must replace the temporary reader, add restrictive foreign keys and verify live reference conflicts before transaction writes are enabled.
+
+Manual checks retained two synthetic accounts, two families, membership and invitation history and one category in the archived family. Only categories created during this check were deleted.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
 | [x] 5.1 — Category domain | 4.7 | Define shared scope, type and category invariants | Exclusive owners, trim and length | Review invalid combinations | One model covers both contexts |
 | [x] 5.2 — Personal category use cases | 5.1 | Deliver private CRUD and usage ports | Duplicate, foreign, missing and referenced | Trace with no memberships | Private CRUD independent of families |
 | [x] 5.3 — Family category use cases | 5.2 | Add family CRUD and access checks | Two families, removed member and archive | Compare permission matrix | Only authorized changes succeed |
 | [x] 5.4 — Persistence and database constraints | 5.3 | Migrate owner checks and uniqueness, implement Panache adapters | Mapping and duplicate translation | Race case variants in PostgreSQL | Unique per owner and type |
-| [ ] 5.5 — REST endpoints | 5.4 | Expose both CRUD sets and type filter | DTOs, path and status mapping | Try private and nested CRUD | Foreign IDs hidden and invalid input rejected |
-| [ ] 5.6 — Technical acceptance | 5.5 | Record FR04–05 and FR15 checks | Run usage and ownership suite | Verify scope indexes and isolation | Record pending real usage check for 6.4 |
+| [x] 5.5 — REST endpoints | 5.4 | Expose both CRUD sets and type filter | DTOs, path and status mapping | Try private and nested CRUD | Foreign IDs hidden and invalid input rejected |
+| [x] 5.6 — Technical acceptance | 5.5 | Record FR04–05 and FR15 checks | Run usage and ownership suite | Verify scope indexes and isolation | Record pending real usage check for 6.4 |
 
 ## Phase 6 — Transactions
 
