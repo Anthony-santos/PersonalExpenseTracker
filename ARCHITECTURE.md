@@ -17,7 +17,7 @@
 | Validation | Jakarta Validation / Hibernate Validator in HTTP adapters |
 | Documentation | SmallRye OpenAPI and Swagger UI |
 
-The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. Task 5.1 implements Category and the shared FinancialScope and TransactionType enums. Task 5.2 adds personal category use cases and output ports. Task 5.3 adds family category use cases and a FamilyCategoryAccess port backed by AuthorizeFamilyAccessUseCase through an infrastructure adapter. Category persistence and HTTP adapters, transactions, saving pots and reports remain planned.
+The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. Task 5.1 implements Category and the shared FinancialScope and TransactionType enums. Task 5.2 adds personal category use cases and output ports. Task 5.3 adds family category use cases and a FamilyCategoryAccess port backed by AuthorizeFamilyAccessUseCase through an infrastructure adapter. Task 5.4 adds V3 and a scoped Panache repository adapter. Category HTTP adapters, transactions, saving pots and reports remain planned.
 
 ### Platform dependencies
 

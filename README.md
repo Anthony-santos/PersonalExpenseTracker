@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–4 and Tasks 5.1–5.2 are accepted. Task 5.3 implements family category use cases and awaits owner acceptance. Category persistence and HTTP endpoints remain planned.
+**Current status** — Phases 1–4 and Tasks 5.1–5.3 are accepted. Task 5.4 implements category persistence and awaits owner acceptance. Category HTTP endpoints remain planned.
 
 ## Source structure
 
@@ -29,6 +29,7 @@ auth/
   security/              BCrypt hashing and verification, SmallRye token issuance
 category/domain/         Immutable personal and family categories
 category/application/    Personal and family category use cases, contracts, results and errors
+category/persistence/    Category mapping and scoped Panache repository adapter
 shared/domain/           FinancialScope and TransactionType
 family/domain/           Family groups, memberships, invitations, roles and statuses
 family/application/      Group, invitation and membership use cases, contracts, models and errors
@@ -50,13 +51,17 @@ Task 5.1 passed 292 unit tests, including 18 category cases. The model takes ref
 
 Task 5.2 passed 310 isolated tests, including 18 new cases. Personal create, list, get, update and delete operations use the acting user's UUID independently of family membership. Lists optionally filter by transaction type. Reads exclude family records even when the caller created them. Missing and inaccessible categories share the same error.
 
-The application checks trimmed names in lowercase with Locale.ROOT per owner and type, excluding the current category on rename. Display case is preserved. Type changes and deletion consult CategoryUsageReader. Both output ports are currently tested with mocks. Database uniqueness, reference constraints and REST routes remain pending.
+The application checks trimmed names in lowercase with Locale.ROOT per owner and type, excluding the current category on rename. Display case is preserved. Type changes and deletion consult CategoryUsageReader.
 
 ## Family category use cases
 
 Current owners and members can create, list, view, update and delete categories in an active family. Members who retain access after archival can only read categories. Removed members lose access. Each operation checks membership in the requested family and restricts category data to that family, even when the actor belongs to several families.
 
-The family owns the category and the authenticated actor is recorded as its creator. Names must be unique after normalization within each family and transaction type. Referenced categories cannot be deleted. These rules are tested with mocked storage. Category persistence, transactional wiring and HTTP routes are pending.
+The family owns the category and the authenticated actor is recorded as its creator. Names must be unique after normalization within each family and transaction type. Referenced categories cannot be deleted.
+
+## Category persistence
+
+V3 enforces exclusive ownership and immutable identity, authorship and creation time. Separate unique indexes compare trimmed names case-insensitively per user or family and transaction type. The adapter scopes reads and mutations by owner and scope. Only violations of the two name indexes map to duplicate names. Category write transactions and HTTP wiring remain pending. Task 6.4 adds transaction references and the live usage check.
 
 ## Family domain
 
@@ -207,7 +212,7 @@ docker compose up -d --wait postgres
 .\mvnw.cmd quarkus:dev
 ```
 
-Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates users and V2 adds the three family tables. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate validates user and family mappings at startup.
+Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates users, V2 adds the three family tables and V3 creates categories. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate validates user, family and category mappings at startup.
 
 In a second PowerShell window at the project root, inspect the history and table definition.
 
