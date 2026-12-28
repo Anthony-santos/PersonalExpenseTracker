@@ -45,6 +45,23 @@ class ProblemMapperTest {
     }
 
     @Test
+    void profileErrorsUseGenericProblemsAndChallengeOnlyUnauthenticatedRequests() {
+        String path = "/api/v1/users/me";
+        when(uri.getRequestUri()).thenReturn(URI.create("https://example.org" + path + "?private=value"));
+        var denied = mapper.unauthorized(uri);
+        assertEquals(401, denied.getStatus());
+        assertEquals("Bearer", denied.getHeaderString("WWW-Authenticate"));
+        assertEquals("application/problem+json", denied.getMediaType().toString());
+        assertEquals(new ProblemMapper.Problem("about:blank", "Unauthorized", 401,
+                "Authentication required.", path), denied.getEntity());
+        var missing = mapper.userNotFound(uri);
+        assertEquals(404, missing.getStatus());
+        assertNull(missing.getHeaderString("WWW-Authenticate"));
+        assertEquals(new ProblemMapper.Problem("about:blank", "Not Found", 404,
+                "User not found.", path), missing.getEntity());
+    }
+
+    @Test
     void duplicateResponseHasNoDatabaseDetails() {
         when(uri.getRequestUri()).thenReturn(URI.create("https://example.org/api/v1/auth/register"));
         var response = mapper.duplicate(uri);

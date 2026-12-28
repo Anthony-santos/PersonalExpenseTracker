@@ -17,7 +17,7 @@
 | Validation | Jakarta Validation / Hibernate Validator in HTTP adapters |
 | Documentation | SmallRye OpenAPI and Swagger UI |
 
-The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Registration and login have recorded verification. Profile retrieval exists in source pending validation. V1 creates users. Family, category, transaction, savingpot and report modules and all other tables below are planned. No dependency changes are approved.
+The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Registration, login and profile retrieval have recorded verification through Task 3.4. V1 creates users. Family, category, transaction, savingpot and report modules and all other tables below are planned. No dependency changes are approved.
 
 ### Platform dependencies
 
@@ -342,7 +342,7 @@ Compose runs PostgreSQL with a persistent named volume, healthcheck and port bou
 
 Flyway owns the schema: set quarkus.flyway.migrate-at-start=true; disable destructive clean-at-start and keep Hibernate schema validation enabled. Phase 1 verified V1 on PostgreSQL. Do not rewrite applied migrations.
 
-JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), JWT_ISSUER and JWT_AUDIENCE. Set SmallRye signing and verification key locations to the same external value; explicitly set the signing and verification algorithms to HS256 and enforce issuer/audience/expiry. The initial setup can generate the JWK from a cryptographically random 32-byte secret; a base64 representation of the raw key is not itself a JWK. Verify exact configuration keys against the chosen version; no keys are stored in application.properties. The profile adapter additionally checks exp and optional nbf against its Clock with zero grace after signature verification. Inbound acceptance remains open. Prefer a shutdown that preserves the database volume.
+JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), JWT_ISSUER and JWT_AUDIENCE. Set SmallRye signing and verification key locations to the same external value; explicitly set the signing and verification algorithms to HS256 and enforce issuer/audience/expiry. The initial setup can generate the JWK from a cryptographically random 32-byte secret; a base64 representation of the raw key is not itself a JWK. Verify exact configuration keys against the chosen version; no keys are stored in application.properties. The profile adapter additionally checks exp and optional nbf against its Clock with zero grace after signature verification. Task 3.4 verified these boundaries with a fixed test clock and manual HTTP checks. Prefer a shutdown that preserves the database volume.
 
 ## 8. Testing boundaries
 

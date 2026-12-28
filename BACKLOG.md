@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1 and 2 are accepted. Phase 3 has recorded verification through 3.3. The previous effort estimate predates Specification 2.0. Preserve existing data and update completion only after verification and required approval.
+Phases 1 and 2 are accepted. Task 3.5 is technically complete. Phase 3 awaits owner acceptance. Phase 4 requires separate authorization. The previous effort estimate predates Specification 2.0. Preserve existing data and update completion only after verification and required approval.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -64,16 +64,27 @@ Clean verification passed 152 tests. Manual checks confirmed 201/400/409 for reg
 
 ### Task 3.4 — Current User Profile
 
-- [ ] Finish verification of the existing GetCurrentUser, UUID lookup, CDI assembly and protected GET /api/v1/users/me. Check isolated coverage, no-store, missing users, sanitized failures and two-account isolation.
-- [ ] Verify inbound HS256 with external JWK, issuer, audience, expiry without grace, malformed subjects, tampering, generic 401 and bearer challenges. Record clean build and manual evidence.
+Accepted by the project owner on 2026-12-27.
+
+- [x] Verify GetCurrentUser, UUID lookup, CDI assembly and protected GET /api/v1/users/me. Confirm public fields, no-store, missing users, sanitized failures and two-account isolation.
+- [x] Verify inbound HS256 with an external JWK, issuer, audience, expiry without grace, malformed subjects, tampering, generic 401 and bearer challenges.
+
+Technical verification (2026-12-27) — Clean Maven verification passed 172 isolated tests with no failures, errors or skips. jdeps showed only java.base and internal core dependencies. The packaged application started with Hibernate validation and Flyway verified unchanged V1. Both profiles matched PostgreSQL despite conflicting identity hints. All 19 negative authentication cases returned generic 401 Problem Details with Bearer challenges, including exp equal to the current second. User-table scan counters stayed unchanged across the rejection checks. A missing user returned 404. Disconnecting only the verification application's database connection produced a sanitized 500. Public registration, duplicate handling, login, invalid credentials and 1,800-second token issuance passed regression checks.
 
 ### Task 3.5 — Authentication Validation
 
-- [ ] After 3.4 approval, audit FR02–FR03, stateless security, trusted claims, registration regressions and default denial. Record unit counts and manual HTTP results. Verify invalid credentials conceal account existence.
+- [x] Complete technical validation of FR02–FR03, stateless bearer authentication, default-deny configuration, registration regressions and credential protection.
+- [ ] Obtain owner acceptance of Phase 3 before proceeding.
+
+Technical review (2026-12-27) — Clean Maven verification passed 172 unit tests with zero failures, errors or skips. Tests cover BCrypt verification and the reusable dummy hash for unknown accounts. jdeps confirmed core isolation. Review confirmed ADR 001, constructor injection, CDI assembly and transaction boundaries outside the core.
+
+The packaged application started against the healthy Compose database with unchanged V1. Two synthetic registrations returned 201 and used BCrypt cost 12. Duplicate registration returned 409 and invalid registration and login returned 400. Normalized login succeeded. Unknown users and incorrect passwords received identical 401 responses. Both HS256 signatures, issuer, audience, UUID subjects and 1,800-second lifetimes were verified. Profiles matched their respective accounts despite conflicting identity headers and parameters. Login and profile returned no-store without session cookies. All 19 negative bearer checks, including exact expiry, and a separate cookie-only request returned 401 Problem Details with Bearer challenges. A missing user returned 404.
+
+Deferred work includes reviewing provider clock skew on upgrades, improving sanitized diagnostics, replacing the development superuser for deployment and addressing Mockito dynamic agent warnings on future JDKs. Keep the controller's strict time checks. Extract verified UUID and time validation into a shared outer adapter when another protected controller needs them.
 
 ### Task 3.6 — Specification 2.0 documentation
 
-- [ ] Owner acceptance pending. Documentation prepared for the approved expansion across the five project documents, including ADRs 002–004. No implementation or runtime checks in this task. Close separately after owner acceptance and documentation consistency review.
+- [x] Accepted by the project owner on 2026-12-27. Specification 2.0, the nine-phase roadmap and ADRs 002–004 were approved. The documentation consistency review across all five documents was completed. Task 3.6 introduced no functionality.
 
 ## Planned implementation
 
@@ -176,7 +187,7 @@ Use two distinct synthetic accounts A/B (never real financial data).
 - [x] Duplicate email detection during registration.
 - [x] Login use-case success and failure with mocked output ports.
 - [x] Issued token signature, claims and expiration metadata.
-- [ ] Inbound token expiry and claim validation as isolated tests permit.
+- [x] Inbound token expiry and claim validation as isolated tests permit.
 - [ ] Money precision, positivity, magnitude; date range ordering.
 - [ ] Category uniqueness, ownership and in-use conflicts.
 - [ ] Transaction CRUD, type/owner compatibility, filtering and pagination validation.

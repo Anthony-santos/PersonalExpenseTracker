@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Specification 2.0
 
-Approved target behavior. Registration and login are verified through Task 3.3. Profile code exists with acceptance pending. Sections concerning families, finance and reports describe future work.
+Approved target behavior. Registration, login and profile retrieval are technically verified through Task 3.4. Phase 3 acceptance remains pending. Sections concerning families, finance and reports describe future work.
 
 ## 1. Scope
 

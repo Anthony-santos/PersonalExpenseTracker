@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Registration and login have recorded verification through Task 3.3. The authenticated profile is present in source. Task 3.4 verification and Task 3.5 acceptance remain open. V1 creates only the users table. All financial and family functionality below is planned.
+**Current status** — Task 3.4 is owner-approved. Task 3.5 technical validation passed on 2026-12-27 with 172 unit tests and manual authentication and profile checks against PostgreSQL. Phase 3 awaits owner acceptance. V1 creates only the users table. All financial and family functionality below is planned.
 
 ## Source structure
 
@@ -145,7 +145,7 @@ $env:JWT_ISSUER = 'expense-tracker'
 $env:JWT_AUDIENCE = 'expense-tracker-api'
 ```
 
-Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. The profile controller checks the verified UUID subject and enforces expiration without grace. Full inbound verification remains pending.
+Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. The profile controller checks the verified UUID subject and enforces expiration without grace. An optional future nbf also causes rejection.
 
 ## Swagger UI in development
 
@@ -209,7 +209,7 @@ Remove-Variable body
 
 Send one JSON object with exactly three string fields, `name`, `email` and `password`. Extra fields, repeated keys, non-string values and trailing JSON are rejected. Names must contain valid Unicode without null characters.
 
-Expect HTTP 201 with only `id`, `name`, `email` and `createdAt`. The Location points to `/api/v1/users/me`, the profile route under verification. Reusing the normalized email returns 409. Invalid input returns 400. Unexpected failures return 500. These errors use `application/problem+json`.
+Expect HTTP 201 with only `id`, `name`, `email` and `createdAt`. The Location points to `/api/v1/users/me`, the authenticated profile route. Reusing the normalized email returns 409. Invalid input returns 400. Unexpected failures return 500. These errors use `application/problem+json`.
 
 Phase 2 verification on 2026-12-25 passed 98 unit tests with `.\mvnw.cmd clean verify`. Manual checks confirmed normalized rows and BCrypt matches in PostgreSQL, 17 invalid requests, sequential duplicate rejection and one 201 plus one 409 for simultaneous requests with case variants of the same email. An application run with read-only database sessions returned a generic 500 and left no row for the failed request.
 
@@ -242,7 +242,25 @@ The credential reader in `user.persistence` binds the normalized email to a Pana
 
 Only a verified account UUID reaches the issuer. The SmallRye JWT Build adapter loads the external symmetric JWK using the configured signing key location. It signs with HS256 and sets the UUID subject, configured issuer and audience, issuance time and expiration. The returned lifetime is the difference between expiration and issuance in seconds (1,800). The key is loaded when the issuer is constructed. Restart after rotating it.
 
-Task 3.3 passed 152 isolated unit tests. Manual checks against PostgreSQL verified registration, normalized login, identical 401 bodies, 12 invalid login requests, a sanitized signing failure, no-store and HS256 signatures and claims using a temporary key. Inbound bearer token rejection is pending.
+Task 3.3 passed 152 isolated unit tests. Manual checks against PostgreSQL verified registration, normalized login, identical 401 bodies, 12 invalid login requests, a sanitized signing failure, no-store and HS256 signatures and claims using a temporary key. Inbound bearer verification is recorded below.
+
+## Current user profile
+
+Send `GET /api/v1/users/me` with `Authorization: Bearer <access-token>`. Insert these lines inside the login example's try block after checking the login status. Use synthetic accounts and keep tokens out of logs and shell history.
+
+```powershell
+$profile = Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:8080/api/v1/users/me' -Headers @{
+    Authorization = 'Bearer ' + ($login.Content | ConvertFrom-Json).accessToken
+}
+$profile.StatusCode
+$profile.Headers['Cache-Control']
+$profile.Content | ConvertFrom-Json | Select-Object id, name, email, createdAt
+Remove-Variable profile
+```
+
+Success returns HTTP 200, `application/json`, `Cache-Control: no-store` and exactly the four fields shown. Only the validated JWT subject selects the account. Missing or invalid credentials, wrong signatures or algorithms, missing required claims, issuer or audience mismatches, malformed UUID subjects, expired tokens and future not-before times produce generic 401 Problem Details with `WWW-Authenticate: Bearer`. Expiration is exclusive. A token is invalid at the exact expiration second. A valid identity with no user returns 404. Unexpected lookup failures return a sanitized 500.
+
+Task 3.4 verification on 2026-12-27 passed 172 isolated tests with no failures, errors or skips. Separate packaged HTTP checks against Compose PostgreSQL confirmed two-account isolation, ignored identity overrides, 19 authentication rejections, missing-user handling and a controlled connection failure. Runtime filter and database behavior require manual verification. Tokens have no refresh or early revocation mechanism in this MVP.
 
 ## Planned financial API usage (unavailable today)
 

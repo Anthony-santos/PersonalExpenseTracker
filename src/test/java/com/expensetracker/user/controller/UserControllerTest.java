@@ -34,12 +34,15 @@ class UserControllerTest {
     void delegatesOnlyVerifiedSubjectAndReturnsNonCacheableProfile() {
         var id = UUID.randomUUID();
         when(token.getClaim("sub")).thenReturn(id.toString());
+        when(token.getClaim("nbf")).thenReturn(1000L);
         when(token.getClaim("exp")).thenReturn(1001L);
         when(profiles.execute(id)).thenReturn(new GetCurrentUserResult(id, "Ada", "ada@example.org", Instant.EPOCH));
         var response = controller.profile();
         assertEquals(200, response.getStatus());
         assertEquals("no-store", response.getHeaderString("Cache-Control"));
         assertEquals(new UserResponse(id, "Ada", "ada@example.org", Instant.EPOCH), response.getEntity());
+        assertEquals(4, UserResponse.class.getRecordComponents().length);
+        assertEquals("UserResponse[id=" + id + "]", response.getEntity().toString());
         verify(profiles).execute(id);
         verifyNoInteractions(registration);
     }
@@ -66,6 +69,13 @@ class UserControllerTest {
     @ValueSource(longs = {999, 1000})
     void rejectsAtAndAfterExpiration(long expiration) {
         when(token.getClaim("exp")).thenReturn(expiration);
+        when(token.getClaim("sub")).thenReturn(UUID.randomUUID().toString());
+        assertThrows(UnauthorizedException.class, controller::profile);
+        verifyNoInteractions(profiles);
+    }
+
+    @Test
+    void rejectsMissingExpirationBeforeLookup() {
         when(token.getClaim("sub")).thenReturn(UUID.randomUUID().toString());
         assertThrows(UnauthorizedException.class, controller::profile);
         verifyNoInteractions(profiles);

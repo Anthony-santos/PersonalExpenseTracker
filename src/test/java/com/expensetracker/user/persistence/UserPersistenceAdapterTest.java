@@ -17,6 +17,7 @@ import org.postgresql.util.ServerErrorMessage;
 
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,6 +33,30 @@ class UserPersistenceAdapterTest {
     UserPersistenceAdapterTest(@Mock UserPanacheRepository repository) {
         this.repository = repository;
         adapter = new UserPersistenceAdapter(repository);
+    }
+
+    @Test
+    void mapsTheRowSelectedById() {
+        when(repository.findByIdOptional(user.id())).thenReturn(Optional.of(UserMapper.toEntity(user)));
+        var found = adapter.findById(user.id()).orElseThrow();
+        verify(repository).findByIdOptional(user.id());
+        assertEquals(user.id(), found.id());
+        assertEquals(user.name(), found.name());
+        assertEquals(user.email(), found.email());
+        assertEquals(user.createdAt(), found.createdAt());
+    }
+
+    @Test
+    void returnsEmptyForMissingRow() {
+        when(repository.findByIdOptional(user.id())).thenReturn(Optional.empty());
+        assertTrue(adapter.findById(user.id()).isEmpty());
+        verify(repository).findByIdOptional(user.id());
+    }
+
+    @Test
+    void lookupFailureIsNotAnEmptyResult() {
+        when(repository.findByIdOptional(user.id())).thenThrow(new PersistenceException());
+        assertThrows(PersistenceException.class, () -> adapter.findById(user.id()));
     }
 
     @Test
