@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–4 are accepted. Task 5.1 is technically complete and awaits owner acceptance. Task 5.2 requires explicit approval.
+Phases 1–4 and Task 5.1 are accepted. Task 5.2 is technically complete and awaits owner acceptance. Task 5.3 requires separate authorization.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -143,10 +143,14 @@ The project owner accepted Phase 4 on 2026-12-28.
 
 Task 5.1 verification (2026-12-28) — Clean Maven verification passed 292 isolated tests, including all 274 existing tests and 18 category cases. jdeps confirmed only shared domain and java.base dependencies. Reviewed both scopes, absent, conflicting and mismatched owners, original authorship, trimmed Unicode name limits and restrictions on referenced categories. Usage lookup, uniqueness and access checks remain pending.
 
+Task 5.1 accepted by the project owner on 2026-12-28.
+
+Task 5.2 verification (2026-12-28) — Clean Maven verification passed 310 tests with zero failures, errors or skips. The 18 new isolated cases covered personal CRUD, type filtering, normalized duplicate checks, missing and foreign rows, family exclusion, referenced categories and storage failures. jdeps showed only java.base and the category and shared domain packages. Repository and usage ports were mocked. Persistence, concurrent constraint enforcement and HTTP remain pending.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
 | [x] 5.1 — Category domain | 4.7 | Define shared scope, type and category invariants | Exclusive owners, trim and length | Review invalid combinations | One model covers both contexts |
-| [ ] 5.2 — Personal category use cases | 5.1 | Deliver private CRUD and usage ports | Duplicate, foreign, missing and referenced | Trace with no memberships | Private CRUD independent of families |
+| [x] 5.2 — Personal category use cases | 5.1 | Deliver private CRUD and usage ports | Duplicate, foreign, missing and referenced | Trace with no memberships | Private CRUD independent of families |
 | [ ] 5.3 — Family category use cases | 5.2 | Add family CRUD and access checks | Two families, removed member and archive | Compare permission matrix | Only authorized changes succeed |
 | [ ] 5.4 — Persistence and database constraints | 5.3 | Migrate owner checks and uniqueness, implement Panache adapters | Mapping and duplicate translation | Race case variants in PostgreSQL | Unique per owner and type |
 | [ ] 5.5 — REST endpoints | 5.4 | Expose both CRUD sets and type filter | DTOs, path and status mapping | Try private and nested CRUD | Foreign IDs hidden and invalid input rejected |

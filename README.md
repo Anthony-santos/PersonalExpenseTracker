@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–4 are accepted. Task 5.1 implements the category domain. Category use cases, persistence and endpoints remain planned.
+**Current status** — Phases 1–4 and Task 5.1 are accepted. Task 5.2 implements personal category use cases. Family categories, category persistence and category endpoints remain planned.
 
 ## Source structure
 
@@ -28,6 +28,7 @@ auth/
   controller/            Login endpoint and DTOs
   security/              BCrypt hashing and verification, SmallRye token issuance
 category/domain/         Immutable personal and family categories
+category/application/    Personal category use cases, contracts, results and errors
 shared/domain/           FinancialScope and TransactionType
 family/domain/           Family groups, memberships, invitations, roles and statuses
 family/application/      Group, invitation and membership use cases, contracts, models and errors
@@ -44,6 +45,12 @@ Planned modules `transaction`, `savingpot` and `report` will follow the same fea
 Personal categories belong to their creator. Family categories belong to a single family and retain the original author's UUID. Names preserve case and internal spacing after trimming and must contain 1–100 Unicode code points. A referenced category can be renamed but cannot change type or be deleted.
 
 Task 5.1 passed 292 unit tests, including 18 category cases. The model takes reference status as input. Future tasks must obtain that status from trusted storage, enforce case-insensitive uniqueness per owner and type, and check current family access.
+
+## Personal category use cases
+
+Task 5.2 passed 310 isolated tests, including 18 new cases. Personal create, list, get, update and delete operations use the acting user's UUID independently of family membership. Lists optionally filter by transaction type. Reads exclude family records even when the caller created them. Missing and inaccessible categories share the same error.
+
+The application checks trimmed names in lowercase with Locale.ROOT per owner and type, excluding the current category on rename. Display case is preserved. Type changes and deletion consult CategoryUsageReader. Both output ports are currently tested with mocks. Database uniqueness, reference constraints and REST routes remain pending.
 
 ## Family domain
 
