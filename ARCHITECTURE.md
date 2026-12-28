@@ -17,7 +17,7 @@
 | Validation | Jakarta Validation / Hibernate Validator in HTTP adapters |
 | Documentation | SmallRye OpenAPI and Swagger UI |
 
-The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence and application services are implemented. Family HTTP endpoints, category, transaction, savingpot and report modules remain planned.
+The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. The category, transaction, savingpot and report modules remain planned.
 
 ### Platform dependencies
 
@@ -344,7 +344,7 @@ Compose runs PostgreSQL with a persistent named volume, healthcheck and port bou
 
 Flyway owns the schema: set quarkus.flyway.migrate-at-start=true; disable destructive clean-at-start and keep Hibernate schema validation enabled. Phase 1 verified V1 on PostgreSQL. Do not rewrite applied migrations.
 
-JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), JWT_ISSUER and JWT_AUDIENCE. Set SmallRye signing and verification key locations to the same external value; explicitly set the signing and verification algorithms to HS256 and enforce issuer/audience/expiry. The initial setup can generate the JWK from a cryptographically random 32-byte secret; a base64 representation of the raw key is not itself a JWK. Verify exact configuration keys against the chosen version; no keys are stored in application.properties. The profile adapter additionally checks exp and optional nbf against its Clock with zero grace after signature verification. Task 3.4 verified these boundaries with a fixed test clock and manual HTTP checks. Prefer a shutdown that preserves the database volume.
+JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), JWT_ISSUER and JWT_AUDIENCE. Set SmallRye signing and verification key locations to the same external value; explicitly set the signing and verification algorithms to HS256 and enforce issuer/audience/expiry. The initial setup can generate the JWK from a cryptographically random 32-byte secret; a base64 representation of the raw key is not itself a JWK. Verify exact configuration keys against the chosen version; no keys are stored in application.properties. The request-scoped AuthenticatedUser adapter shared by profile and family controllers additionally checks exp and optional nbf against its Clock with zero grace after signature verification. Task 3.4 verified these boundaries with a fixed test clock and manual HTTP checks. Prefer a shutdown that preserves the database volume.
 
 ## 8. Testing boundaries
 
@@ -366,7 +366,9 @@ Duplicating personal and shared models would duplicate validation. Sharing priva
 
 ### ADR 003 — Family-Based Resource Authorization
 
-**Accepted for Specification 2.0, implementation pending.** Retain default-deny JWT authentication. Each consuming use case requests current access via a narrow port implemented through family application contracts. No feature imports another feature's persistence classes. Report adapters use scoped aggregate projections through application ports. Keep transactions and CDI wiring outside the core.
+**Accepted for Specification 2.0, family access contract implemented in Task 4.5.** Retain default-deny JWT authentication. Each consuming use case requests current access via a narrow port implemented through family application contracts. No feature imports another feature's persistence classes. Report adapters use scoped aggregate projections through application ports. Keep transactions and CDI wiring outside the core.
+
+Use `AuthorizeFamilyAccessUseCase` inside the protected operation's transaction. The scoped lookup requires an existing transaction so the family lock remains held through the operation. READ permits retained members of archived groups. WRITE requires an active group. ADMINISTER also requires the current OWNER role. The returned role applies only to this actor, family and operation. Never cache it or accept a role from the client. Future consumers must still scope child queries to the authorized family and check resource state and authorship separately.
 
 ```mermaid
 flowchart TD

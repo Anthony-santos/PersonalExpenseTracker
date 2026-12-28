@@ -33,6 +33,13 @@ public class FamilyConfig {
 
     @Produces
     @ApplicationScoped
+    AuthorizeFamilyAccessUseCase authorizeFamilyAccess() {
+        // The caller owns the transaction so the family lock spans the protected operation.
+        return new AuthorizeFamilyAccess(groups);
+    }
+
+    @Produces
+    @ApplicationScoped
     CreateFamilyGroupUseCase createFamilyGroup() {
         var delegate = new CreateFamilyGroup(groups, members, clock);
         return (actor, name) -> call(() -> delegate.execute(actor, name));

@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Specification 2.0
 
-Approved target behavior. Registration, login and profile retrieval are technically verified through Task 3.4. Phase 3 acceptance remains pending. Sections concerning families, finance and reports describe future work.
+Approved target behavior. Phase 3 is accepted. Family group, membership and invitation routes are implemented through Task 4.6. Financial features and reports remain planned.
 
 ## 1. Scope
 
@@ -202,9 +202,9 @@ GET /api/v1/reports/categories?month=2026-12
 ```
 Include only expense categories with matching transactions; order by amount descending, then categoryId. Empty results return zero and an empty array.
 
-### Planned family API
+### Family API
 
-All paths below are relative to `/api/v1`. Apply the matrix in section 5 and errors in section 7. The routes and rules are approved. Where unspecified, field names, response envelopes and success codes below are proposed for review before implementation. Use JSON, UUID identifiers, ISO dates and UTC timestamps. Validate required fields, existing registered invitees, current membership targets and permitted transitions. PATCH changes only supplied mutable fields.
+All paths below are relative to `/api/v1`. Apply the matrix in section 5 and errors in section 7. The routes and rules are approved. The family group, membership and invitation routes use the fields and success codes below. Unspecified details for planned financial routes remain proposals for review. Use JSON, UUID identifiers, ISO dates and UTC timestamps. Validate required fields, existing registered invitees, current membership targets and permitted transitions. PATCH changes only supplied mutable fields.
 
 | Method | Path | Input | Success |
 |---|---|---|---|

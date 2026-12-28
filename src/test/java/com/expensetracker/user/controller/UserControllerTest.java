@@ -1,5 +1,6 @@
 package com.expensetracker.user.controller;
 
+import com.expensetracker.shared.controller.AuthenticatedUser;
 import com.expensetracker.user.application.model.GetCurrentUserResult;
 import com.expensetracker.user.application.model.RegisterUserCommand;
 import com.expensetracker.user.application.usecase.GetCurrentUserUseCase;
@@ -28,7 +29,7 @@ class UserControllerTest {
     private final JsonWebToken token = mock(JsonWebToken.class);
     private final GetCurrentUserUseCase profiles = mock(GetCurrentUserUseCase.class);
     private final RegisterUserUseCase registration = mock(RegisterUserUseCase.class);
-    private final UserController controller = new UserController(registration, profiles, token, clock);
+    private final UserController controller = new UserController(registration, profiles, new AuthenticatedUser(token, clock));
 
     @Test
     void delegatesOnlyVerifiedSubjectAndReturnsNonCacheableProfile() {

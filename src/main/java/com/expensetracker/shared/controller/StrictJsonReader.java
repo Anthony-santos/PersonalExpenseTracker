@@ -13,7 +13,7 @@ import java.util.function.BiFunction;
 public final class StrictJsonReader implements BiFunction<ObjectMapper, Type, ObjectReader> {
     @Override
     public ObjectReader apply(ObjectMapper mapper, Type type) {
-        // Only endpoints opting into this reader use strict credential parsing.
+        // Only endpoints opting into this reader use strict JSON parsing.
         ObjectMapper strict = mapper.copy();
         strict.coercionConfigFor(String.class)
                 .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)

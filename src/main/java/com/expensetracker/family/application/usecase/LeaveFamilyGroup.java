@@ -1,5 +1,6 @@
 package com.expensetracker.family.application.usecase;
 
+import com.expensetracker.family.application.model.FamilyPermission;
 import com.expensetracker.family.application.port.FamilyGroupRepository;
 import com.expensetracker.family.application.port.FamilyMemberRepository;
 
@@ -22,7 +23,7 @@ public final class LeaveFamilyGroup implements LeaveFamilyGroupUseCase {
 
     @Override
     public void execute(UUID actor, UUID familyId) {
-        var current = FamilyAccess.current(groups, actor, familyId);
+        var current = FamilyAccess.authorize(groups, actor, familyId, FamilyPermission.WRITE);
         FamilyAccess.endMembership(members, current.group(), current.member(), clock);
     }
 }

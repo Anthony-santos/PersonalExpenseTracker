@@ -2,6 +2,7 @@ package com.expensetracker.family.application.usecase;
 
 import com.expensetracker.family.application.exception.FamilyException;
 import com.expensetracker.family.application.model.FamilyMembership;
+import com.expensetracker.family.application.model.FamilyPermission;
 import com.expensetracker.family.application.port.FamilyGroupRepository;
 import com.expensetracker.family.application.port.FamilyMemberRepository;
 import com.expensetracker.family.domain.FamilyGroup;
@@ -26,13 +27,25 @@ final class FamilyAccess {
     }
 
     static FamilyMembership current(FamilyGroupRepository groups, UUID actor, UUID familyId) {
+        return authorize(groups, actor, familyId, FamilyPermission.READ);
+    }
+
+    static FamilyMembership authorize(FamilyGroupRepository groups, UUID actor, UUID familyId,
+                                      FamilyPermission permission) {
         requireActor(actor);
-        if (familyId == null) {
-            throw new IllegalArgumentException("Family ID is required");
+        if (familyId == null || permission == null) {
+            throw new IllegalArgumentException("Family ID and permission are required");
         }
-        return query(() -> groups.findForMember(actor, familyId))
+        var current = query(() -> groups.findForMember(actor, familyId))
                 .filter(row -> row.group().id().equals(familyId) && row.isCurrentFor(actor))
                 .orElseThrow(() -> new FamilyException(NOT_FOUND));
+        if (permission == FamilyPermission.ADMINISTER && current.member().role() != FamilyRole.OWNER) {
+            throw new FamilyException(INSUFFICIENT_PERMISSION);
+        }
+        if (permission != FamilyPermission.READ && current.group().status() == FamilyGroupStatus.ARCHIVED) {
+            throw new FamilyException(ARCHIVED);
+        }
+        return current;
     }
 
     static FamilyGroup writableByOwner(FamilyGroupRepository groups, UUID actor, UUID familyId) {
@@ -40,14 +53,7 @@ final class FamilyAccess {
     }
 
     static FamilyMembership owner(FamilyGroupRepository groups, UUID actor, UUID familyId) {
-        var current = current(groups, actor, familyId);
-        if (current.member().role() != FamilyRole.OWNER) {
-            throw new FamilyException(INSUFFICIENT_PERMISSION);
-        }
-        if (current.group().status() == FamilyGroupStatus.ARCHIVED) {
-            throw new FamilyException(ARCHIVED);
-        }
-        return current;
+        return authorize(groups, actor, familyId, FamilyPermission.ADMINISTER);
     }
 
     static void requireTarget(UUID target) {
@@ -65,9 +71,6 @@ final class FamilyAccess {
     }
 
     static void endMembership(FamilyMemberRepository members, FamilyGroup family, FamilyMember member, Clock clock) {
-        if (family.status() == FamilyGroupStatus.ARCHIVED) {
-            throw new FamilyException(ARCHIVED);
-        }
         Instant now = changeTime(family, clock);
         if (member.role() == FamilyRole.OWNER || now.isBefore(member.joinedAt())) {
             throw new FamilyException(CONFLICT);

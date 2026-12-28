@@ -6,6 +6,7 @@ import com.expensetracker.family.domain.FamilyGroup;
 import com.expensetracker.family.domain.FamilyGroupStatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
+import jakarta.transaction.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +34,7 @@ public class FamilyGroupPersistenceAdapter implements FamilyGroupRepository {
     }
 
     @Override
+    @Transactional(Transactional.TxType.MANDATORY)
     public Optional<FamilyMembership> findForMember(UUID actor, UUID familyId) {
         // Read membership again after acquiring the group lock. A waiting writer
         // may have lost its role or membership since the initial visibility check.

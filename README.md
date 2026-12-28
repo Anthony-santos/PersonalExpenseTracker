@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–3 and Tasks 4.1–4.3 are accepted. Task 4.4 adds family persistence and transactional CDI wiring. Family HTTP endpoints and financial features remain planned.
+**Current status** — Phases 1–3 and Tasks 4.1–4.5 are accepted. The 13 family routes are available. Phase 4 technical acceptance and financial features remain pending.
 
 ## Source structure
 
@@ -29,6 +29,7 @@ auth/
   security/              BCrypt hashing and verification, SmallRye token issuance
 family/domain/           Family groups, memberships, invitations, roles and statuses
 family/application/      Group, invitation and membership use cases, contracts, models and errors
+family/controller/       Group, invitation and membership endpoints and HTTP DTOs
 family/persistence/      Family JPA mappings, Panache repositories and output adapters
 infrastructure/config/   CDI assembly and transaction decorator
 shared/controller/       Strict JSON reader and Problem Details mapping
@@ -72,11 +73,15 @@ Registration strips surrounding whitespace from names and preserves password inp
 
 The user domain accepts nonblank names of up to 100 Unicode code points. Email addresses are trimmed and lowercased with `Locale.ROOT` before comparison. The current format accepts unquoted ASCII addresses with a dotted domain and up to 254 characters. The user constructor checks the encoded BCrypt format only. The security adapter generates salted BCrypt hashes with cost 12.
 
+## Family authorization
+
+Task 4.5 passed 257 isolated tests. Manual PostgreSQL checks confirmed that ownership transfer and removal take effect on the next lookup. The application checks current membership for the acting UUID and selected family on every operation. Active members can read and perform member writes. Only the current owner can administer the family. Archived groups allow retained members to read only.
+
 ## Development roadmap
 
 Phases 1–3 established the foundation, registration, authentication and profile retrieval. [The backlog](BACKLOG.md) tracks verification and owner approval.
 
-| Planned phase | What users will be able to do |
+| Phase | Scope |
 |---|---|
 | 4 · Family groups | Join multiple groups by invitation, manage membership, transfer ownership and archive groups. |
 | 5 · Categories | Manage private or family income and expense categories in separate scopes. |
@@ -166,7 +171,7 @@ $env:JWT_ISSUER = 'expense-tracker'
 $env:JWT_AUDIENCE = 'expense-tracker-api'
 ```
 
-Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. The profile controller checks the verified UUID subject and enforces expiration without grace. An optional future nbf also causes rejection.
+Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. The shared AuthenticatedUser adapter checks the verified UUID subject and enforces expiration without grace. An optional future nbf also causes rejection.
 
 ## Swagger UI in development
 
@@ -285,6 +290,25 @@ Remove-Variable profile
 Success returns HTTP 200, `application/json`, `Cache-Control: no-store` and exactly the four fields shown. Only the validated JWT subject selects the account. Missing or invalid credentials, wrong signatures or algorithms, missing required claims, issuer or audience mismatches, malformed UUID subjects, expired tokens and future not-before times produce generic 401 Problem Details with `WWW-Authenticate: Bearer`. Expiration is exclusive. A token is invalid at the exact expiration second. A valid identity with no user returns 404. Unexpected lookup failures return a sanitized 500.
 
 Task 3.4 verification on 2026-12-27 passed 172 isolated tests with no failures, errors or skips. Separate packaged HTTP checks against Compose PostgreSQL confirmed two-account isolation, ignored identity overrides, 19 authentication rejections, missing-user handling and a controlled connection failure. Runtime filter and database behavior require manual verification. Tokens have no refresh or early revocation mechanism in this MVP.
+
+## Family HTTP API
+
+All routes require a bearer token. Use the login example's `$login` inside its try block. This example creates a persistent synthetic group and retrieves its roster.
+
+```powershell
+$headers = @{ Authorization = 'Bearer ' + ($login.Content | ConvertFrom-Json).accessToken }
+try {
+    $base = 'http://localhost:8080/api/v1'
+    $family = Invoke-RestMethod -Method Post -Uri "$base/families" -Headers $headers -ContentType 'application/json' -Body '{"name":"Demo household"}'
+    Invoke-RestMethod -Uri "$base/families/$($family.id)/members" -Headers $headers
+} finally {
+    Remove-Variable headers
+}
+```
+
+Use `name` for creation and rename, `invitedUserId` for invitations and `userId` for ownership transfer. Supply target UUIDs as strings. Only the verified token identifies the caller. See the [family routes](SPECIFICATION.md#family-api) for methods, paths and responses.
+
+Task 4.6 passed 274 unit tests. Manual checks exercised all 13 endpoints with three synthetic accounts, including authorization failures, invitation privacy, membership revocation and archive restrictions.
 
 ## Planned financial API usage (unavailable today)
 

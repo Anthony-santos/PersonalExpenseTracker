@@ -1,6 +1,7 @@
 package com.expensetracker.shared.controller;
 
 import com.expensetracker.auth.application.exception.InvalidCredentialsException;
+import com.expensetracker.family.application.exception.FamilyException;
 import com.expensetracker.user.application.exception.DuplicateEmailException;
 import com.expensetracker.user.application.exception.UserNotFoundException;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -33,6 +34,17 @@ public class ProblemMapper {
     public Response unauthorized(UriInfo uri) {
         return Response.fromResponse(problem(Response.Status.UNAUTHORIZED, "Authentication required.", uri))
                 .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer").build();
+    }
+
+    @ServerExceptionMapper
+    public Response family(FamilyException failure, UriInfo uri) {
+        return switch (failure.reason()) {
+            case NOT_FOUND -> problem(Response.Status.NOT_FOUND, "Resource not found.", uri);
+            case INSUFFICIENT_PERMISSION -> problem(Response.Status.FORBIDDEN, "Insufficient permission.", uri);
+            case ARCHIVED -> problem(Response.Status.CONFLICT, "Family is archived.", uri);
+            case CONFLICT -> problem(Response.Status.CONFLICT, "Operation conflicts with the current state.", uri);
+            case PERSISTENCE_FAILURE -> unexpected(uri);
+        };
     }
 
     @ServerExceptionMapper(UserNotFoundException.class)
