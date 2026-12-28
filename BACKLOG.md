@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1 and 2 are accepted. Task 3.5 is technically complete. Phase 3 awaits owner acceptance. Phase 4 requires separate authorization. The previous effort estimate predates Specification 2.0. Preserve existing data and update completion only after verification and required approval.
+Phases 1–3 and Tasks 4.1–4.3 are accepted. Task 4.4 is technically complete and awaits owner acceptance. Task 4.5 requires separate authorization.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -74,7 +74,7 @@ Technical verification (2026-12-27) — Clean Maven verification passed 172 isol
 ### Task 3.5 — Authentication Validation
 
 - [x] Complete technical validation of FR02–FR03, stateless bearer authentication, default-deny configuration, registration regressions and credential protection.
-- [ ] Obtain owner acceptance of Phase 3 before proceeding.
+- [x] Phase 3 accepted by the project owner on 2026-12-27. Task 4.1 authorized.
 
 Technical review (2026-12-27) — Clean Maven verification passed 172 unit tests with zero failures, errors or skips. Tests cover BCrypt verification and the reusable dummy hash for unknown accounts. jdeps confirmed core isolation. Review confirmed ADR 001, constructor injection, CDI assembly and transaction boundaries outside the core.
 
@@ -92,12 +92,26 @@ All tasks below require owner authorization and accepted Specification 2.0 docum
 
 ## Phase 4 — Family Groups
 
+Task 4.1 accepted by the project owner on 2026-12-27.
+
+Task 4.1 verification (2026-12-27) — Clean Maven verification passed all 192 tests, including 172 existing tests and 20 family tests. jdeps reported only java.base for the family domain. Reviewed the creator's initial OWNER membership, pending invitation outcomes, MEMBER departure with preserved history and archive guards. No persistence or membership creation on invitation acceptance runs at this stage.
+
+Task 4.2 verification (2026-12-27) — Clean Maven verification passed all 213 tests, including the 192 existing cases and 21 new isolated tests. jdeps reported only java.base for the family feature. Reviewed creation with initial ownership, current membership isolation, archived reads, owner-only renaming and archiving, cancellation ordering and sanitized failures.
+
+Task 4.2 accepted by the project owner on 2026-12-27.
+
+Task 4.3 verification (2026-12-27) — Clean Maven verification passed 235 tests with no failures, errors or skips. The 22 new isolated cases cover invitation and membership operations, including recipient isolation, duplicate conflicts, archived groups, owner transfer followed by departure, and creation of a fresh membership on rejoining. jdeps reported only java.base for the family feature. Repository calls were mocked. Real transactions and concurrent constraints remain unverified.
+
+Task 4.3 accepted by the project owner on 2026-12-27.
+
+Task 4.4 verification (2026-12-27) — Clean Maven verification passed 247 tests including 12 new persistence tests. jdeps confirmed family core independence. Flyway applied V2 and validated both versions on restart. V1 retained checksum -329277698. Manual CDI calls against Compose exercised all 13 group, invitation and membership use cases. Concurrent duplicate invites and acceptances each produced one success and one conflict. Two competing transfers produced one success and one permission denial after the role changed. PostgreSQL rejected duplicate active membership, pending invitation and owner rows. A deliberately ownerless commit rolled back, preserving one owner. Departure, rejoining and removal retained history. Archive cancelled the remaining invitation and blocked a rename.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
-| [ ] 4.1 — Family domain | 3.5 | Model groups, members, invitations and roles | Creator, multiple groups, lifecycle | Trace join and leave | One owner per active group |
-| [ ] 4.2 — Group management application layer | 4.1 | Deliver create, list, detail, rename and archive contracts | Owner checks and archive cancellation | Review state transitions | Archived groups reject changes |
-| [ ] 4.3 — Invitation and membership application layer | 4.2 | Implement invite, inbox, accept, decline, remove, leave and transfer | Duplicates, recipient, last owner | Trace transfer and rejoin | Membership history survives |
-| [ ] 4.4 — Persistence and Flyway migrations | 4.3 | Map three tables, partial indexes and atomic lifecycle writes | Mapping and conflicts | Migrate and race invitations and transfers | No duplicate membership or owner gap |
+| [x] 4.1 — Family domain | 3.5 | Model groups, members, invitations and roles | Creator, multiple groups, lifecycle | Trace join and leave | Creator represented as initial owner and local transitions enforced |
+| [x] 4.2 — Group management application layer | 4.1 | Deliver create, list, detail, rename and archive contracts | Owner checks and archive cancellation | Review state transitions | Archived groups reject changes |
+| [x] 4.3 — Invitation and membership application layer | 4.2 | Implement invite, inbox, accept, decline, member list, remove, leave and transfer | Duplicates, recipient, last owner | Trace transfer and rejoin | Membership history survives |
+| [x] 4.4 — Persistence and Flyway migrations | 4.3 | Map three tables, partial indexes and atomic lifecycle writes | Mapping and conflicts | Migrate and race invitations and transfers | No duplicate membership or owner gap |
 | [ ] 4.5 — Family authorization | 4.4 | Provide current access contracts and scoped lookups | Roles, revocation, archive and wrong family | Inspect access after removal | No stale grant or foreign access |
 | [ ] 4.6 — REST endpoints | 4.5 | Expose all family and invitation routes | DTOs and error mappings | Exercise each route with three accounts | Matrix and Problem Details match |
 | [ ] 4.7 — Technical acceptance | 4.6 | Record FR12–14 audit | Run lifecycle regressions | Race acceptance and archive, verify rollback | Single owner, cancelled invitations and read-only history verified |

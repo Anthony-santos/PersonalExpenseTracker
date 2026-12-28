@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Task 3.4 is owner-approved. Task 3.5 technical validation passed on 2026-12-27 with 172 unit tests and manual authentication and profile checks against PostgreSQL. Phase 3 awaits owner acceptance. V1 creates only the users table. All financial and family functionality below is planned.
+**Current status** — Phases 1–3 and Tasks 4.1–4.3 are accepted. Task 4.4 adds family persistence and transactional CDI wiring. Family HTTP endpoints and financial features remain planned.
 
 ## Source structure
 
@@ -27,11 +27,32 @@ auth/
     exception/           Invalid credentials and operational failures
   controller/            Login endpoint and DTOs
   security/              BCrypt hashing and verification, SmallRye token issuance
+family/domain/           Family groups, memberships, invitations, roles and statuses
+family/application/      Group, invitation and membership use cases, contracts, models and errors
+family/persistence/      Family JPA mappings, Panache repositories and output adapters
 infrastructure/config/   CDI assembly and transaction decorator
 shared/controller/       Strict JSON reader and Problem Details mapping
 ```
 
-Planned modules `family`, `category`, `transaction`, `savingpot` and `report` will follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+Planned modules `category`, `transaction`, `savingpot` and `report` will follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+
+## Family domain
+
+Task 4.1 passed clean Maven verification with 192 tests, including 20 new family tests. Immutable records enforce required attributes, nonblank text names, chronological changes and archive guards. The initial owner membership derives from the group creator. Members can leave once while retaining their history. Owners must transfer ownership first. Pending invitations can be accepted, declined or cancelled once. Only invitee responses set `respondedAt`.
+
+## Family group management
+
+Task 4.2 passed clean Maven verification with 213 tests, including 21 new JUnit and Mockito cases. Creation generates separate family and membership UUIDs and uses one clock instant for both. Current members can list and retrieve their groups, including archived groups. Only the current owner can rename or archive an active group. The creator remains unchanged. Missing and inaccessible groups share one error.
+
+## Invitations and membership
+
+Task 4.3 passed clean Maven verification with 235 tests, including 22 new isolated cases. Owners can invite registered users, remove members and transfer ownership to another active member. Recipients can list their invitations and accept or decline pending invitations. Active members can view the current roster, including in archived families. Departure preserves history and requires an owner to transfer first. Rejoining creates a fresh membership.
+
+## Family persistence
+
+V2 adds `family_groups`, `family_members` and `family_invitations`. CDI wraps each operation in a transaction. Creation includes the owner, acceptance includes joining, transfer changes both roles and archiving cancels pending invitations. A family row lock serializes competing changes. Partial unique indexes prevent duplicate current memberships, owners and pending invitations. Deferred triggers reject active groups without an owner at commit.
+
+Task 4.4 passed 247 isolated tests. Manual checks through a temporary local command console verified the CDI operations, competing invitations, acceptance and ownership transfers against Compose PostgreSQL. Separate SQL checks confirmed uniqueness and rollback of an ownerless transfer. The console was removed before the final build.
 
 ## Build and unit tests
 
@@ -53,7 +74,7 @@ The user domain accepts nonblank names of up to 100 Unicode code points. Email a
 
 ## Development roadmap
 
-Phases 1 and 2 established the foundation and registration. Phase 3 covers authentication and profile retrieval. [The backlog](BACKLOG.md) tracks verification and owner approval.
+Phases 1–3 established the foundation, registration, authentication and profile retrieval. [The backlog](BACKLOG.md) tracks verification and owner approval.
 
 | Planned phase | What users will be able to do |
 |---|---|
@@ -160,7 +181,7 @@ docker compose up -d --wait postgres
 .\mvnw.cmd quarkus:dev
 ```
 
-Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates `users`. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate checks the `UserJpaEntity` mapping at startup using `validate`.
+Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates users and V2 adds the three family tables. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate validates user and family mappings at startup.
 
 In a second PowerShell window at the project root, inspect the history and table definition.
 
@@ -169,10 +190,13 @@ In a second PowerShell window at the project root, inspect the history and table
 SELECT installed_rank, version, script, checksum, installed_on, success
 FROM public.flyway_schema_history ORDER BY installed_rank;
 \d public.users
+\d public.family_groups
+\d public.family_members
+\d public.family_invitations
 '@ | docker compose exec -T postgres sh -c 'PGPASSWORD=$POSTGRES_PASSWORD psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U $POSTGRES_USER -d $POSTGRES_DB'
 ```
 
-Stop Quarkus with Ctrl+C and run the same startup command again. With no new migrations, Flyway should report an up-to-date schema. V1 should still have one successful row with the original timestamp and checksum. Add future changes in new versioned migrations. Never edit applied scripts.
+Stop Quarkus with Ctrl+C and run the same startup command again. With no new migrations, Flyway should report an up-to-date schema. Each version should retain one successful history row with its original timestamp and checksum. Add future changes in new versioned migrations. Never edit applied scripts.
 
 ## Packaged JVM application
 

@@ -17,7 +17,7 @@
 | Validation | Jakarta Validation / Hibernate Validator in HTTP adapters |
 | Documentation | SmallRye OpenAPI and Swagger UI |
 
-The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Registration, login and profile retrieval have recorded verification through Task 3.4. V1 creates users. Family, category, transaction, savingpot and report modules and all other tables below are planned. No dependency changes are approved.
+The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence and application services are implemented. Family HTTP endpoints, category, transaction, savingpot and report modules remain planned.
 
 ### Platform dependencies
 
@@ -315,7 +315,9 @@ erDiagram
 
 - Use UUID primary keys; normalized email unique; required columns NOT NULL.
 - Category type and transaction type have CHECK constraints for INCOME/EXPENSE.
-### Planned PostgreSQL constraints and queries
+### PostgreSQL constraints and queries
+
+V2 implements the family constraints below. FamilyConfig wraps the use cases in Quarkus transactions. Member-scoped detail and invitation response lookups lock the family row before re-reading current membership or invitation state. This also serializes group detail and roster reads for the same family. Transfers demote before promotion under the lock. Deferred checks enforce the lower owner bound at commit. Financial tables and queries remain planned.
 
 - Use new Flyway versions only. All actor and target user references point to users, family references to family_groups and movement parents to saving_pots. Preserve history with restrictive foreign keys, departure timestamps and archive states. Use UTC TIMESTAMPTZ for server events and DATE for transaction dates. Allow nulls only for optional fields and inapplicable owners or lifecycle timestamps.
 - In categories and transactions check PERSONAL with user_id alone or FAMILY with family_group_id alone. Derive created_by from authentication. Enforce immutable scope, owner and author. For categories use separate unique indexes for each owner column plus type and lower(trim(name)) on its applicable rows.
