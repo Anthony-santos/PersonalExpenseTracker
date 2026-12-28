@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–5 and Tasks 6.1–6.2 are accepted. Task 6.3 implements family transaction use cases and awaits owner acceptance. See the [Phase 5 verification results](BACKLOG.md#task-56--technical-acceptance-2026-12-28).
+**Current status** — Phases 1–5 and Tasks 6.1–6.3 are accepted. Task 6.4 implements transaction persistence and awaits owner acceptance. See the [Phase 5 verification results](BACKLOG.md#task-56--technical-acceptance-2026-12-28).
 
 ## Source structure
 
@@ -33,6 +33,7 @@ category/persistence/    Category mapping and scoped Panache repository adapter
 category/controller/     Personal and family category routes and HTTP DTOs
 transaction/domain/      Immutable transactions and category references
 transaction/application/ Personal and family transaction use cases, filters and output ports
+transaction/persistence/ Scoped Panache queries, entity mapping and live category usage
 shared/application/model/ Framework-independent page results
 shared/domain/           FinancialScope, TransactionType, Money and DateRange
 family/domain/           Family groups, memberships, invitations, roles and statuses
@@ -53,13 +54,17 @@ Personal entries belong to their creator. Family entries belong to a family and 
 
 Create, get, list, update and delete use only the acting user's personal records. Creating or updating an entry checks the selected category through OwnedCategoryReader. Listing also checks category access when a category filter is supplied. Missing and inaccessible IDs share the same error.
 
-Type, category and inclusive date bounds combine with AND. Pages start at 0 and default to 20 items, with sizes from 1 through 100. Date descending is the default. Date and amount each support both directions with ascending transaction ID as the tie-breaker. These are application contracts tested with mocks. Transaction persistence and HTTP routes are pending.
+Type, category and inclusive date bounds combine with AND. Pages start at 0 and default to 20 items, with sizes from 1 through 100. Date descending is the default. Date and amount each support both directions with ascending transaction ID as the tie-breaker.
 
 ## Family transaction use cases
 
 Current members can read family transactions and create entries in an active family. Only the original author or current owner may edit or delete them. A departing author loses family access immediately. Their entries remain available to current members and retain the original creator when edited by an owner. Archived families allow retained members to read history only.
 
-Family queries use the same filters and ordering as personal queries. The application checks the selected family on every transaction and category lookup. Results include familyGroupId and createdBy. These use cases have isolated tests with mocked storage. Transaction persistence and HTTP routes are pending.
+Family queries use the same filters and ordering as personal queries. The application checks the selected family on every transaction and category lookup. Results include familyGroupId and createdBy.
+
+## Transaction persistence
+
+V4 creates the transactions table with exclusive personal or family ownership, immutable identity and authorship, and two restrictive category foreign keys. PostgreSQL applies owner and filter predicates to counts and rows. The application validates amounts before storage in NUMERIC(19,2). Transaction HTTP routes remain pending.
 
 Money accepts positive BRL amounts up to 99999999999999999.99 and rejects more than two fractional digits without rounding. Descriptions contain 1–255 Unicode code points after trimming. The transaction date is required and may be in the future. Date ranges allow either or both bounds to be omitted and include both endpoints when present.
 
@@ -83,7 +88,7 @@ The family owns the category and the authenticated actor is recorded as its crea
 
 ## Category persistence
 
-V3 enforces exclusive ownership and immutable identity, authorship and creation time. Separate unique indexes compare trimmed names case-insensitively per user or family and transaction type. The adapter scopes reads and mutations by owner and scope. Only violations of the two name indexes map to duplicate names. Each operation runs in a transaction. The temporary usage reader reports no references because V3 has no financial transactions. Task 6.4 adds transaction references and the live usage check.
+V3 enforces exclusive ownership and immutable identity, authorship and creation time. Separate unique indexes compare trimmed names case-insensitively per user or family and transaction type. The adapter scopes reads and mutations by owner and scope. Only violations of the two name indexes map to duplicate names. Each operation runs in a transaction. Live usage checks and V4 foreign keys block deletion or type changes while a category is referenced. Renaming remains available.
 
 ## Category HTTP API
 
@@ -248,7 +253,7 @@ docker compose up -d --wait postgres
 .\mvnw.cmd quarkus:dev
 ```
 
-Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates users, V2 adds the three family tables and V3 creates categories. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate validates user, family and category mappings at startup.
+Datasource Dev Services are disabled. Flyway applies pending migrations from `src/main/resources/db/migration`. V1 creates users, V2 adds the three family tables, V3 creates categories and V4 creates transactions. Flyway cleaning and Hibernate SQL initialization are disabled. Hibernate validates user, family, category and transaction mappings at startup.
 
 In a second PowerShell window at the project root, inspect the history and table definition.
 

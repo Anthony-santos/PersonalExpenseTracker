@@ -81,6 +81,17 @@ class CategoryPersistenceAdapterTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"transactions_personal_category_fk,IN_USE", "transactions_family_category_fk,IN_USE",
+            "unrelated_fk,PERSISTENCE_FAILURE"})
+    void handlesConcurrentReferencesDuringDelete(String constraint, CategoryException.Reason expected) {
+        var violation = mock(ConstraintViolationException.class);
+        when(violation.getSQLState()).thenReturn("23503");
+        when(violation.getConstraintName()).thenReturn(constraint);
+        when(rows.delete("scope = PERSONAL and userId = ?1 and id = ?2", actor, id)).thenThrow(violation);
+        assertEquals(expected, assertThrows(CategoryException.class, () -> adapter.deletePersonal(actor, id)).reason());
+    }
+
+    @ParameterizedTest
     @CsvSource({
             "23505,categories_personal_name_uq,DUPLICATE_NAME",
             "23505,categories_family_name_uq,DUPLICATE_NAME",

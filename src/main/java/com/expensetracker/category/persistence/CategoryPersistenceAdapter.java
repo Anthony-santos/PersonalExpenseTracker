@@ -4,9 +4,8 @@ import com.expensetracker.category.application.exception.CategoryException;
 import com.expensetracker.category.application.port.CategoryRepository;
 import com.expensetracker.category.domain.Category;
 import com.expensetracker.shared.domain.TransactionType;
+import com.expensetracker.shared.persistence.CategoryConstraints;
 import jakarta.enterprise.context.ApplicationScoped;
-import org.hibernate.exception.ConstraintViolationException;
-import org.postgresql.util.PSQLException;
 
 import java.util.List;
 import java.util.Optional;
@@ -114,22 +113,11 @@ public class CategoryPersistenceAdapter implements CategoryRepository {
         } catch (CategoryException expected) {
             throw expected;
         } catch (RuntimeException failure) {
-            throw new CategoryException(duplicateName(failure) ? DUPLICATE_NAME : PERSISTENCE_FAILURE);
+            throw new CategoryException(switch (CategoryConstraints.classify(failure)) {
+                case NAME -> DUPLICATE_NAME;
+                case REFERENCE -> IN_USE;
+                case OTHER -> PERSISTENCE_FAILURE;
+            });
         }
-    }
-
-    private static boolean duplicateName(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ConstraintViolationException violation
-                    && nameConflict(violation.getSQLState(), violation.getConstraintName())) return true;
-            if (cause instanceof PSQLException postgres && postgres.getServerErrorMessage() != null
-                    && nameConflict(postgres.getSQLState(), postgres.getServerErrorMessage().getConstraint())) return true;
-        }
-        return false;
-    }
-
-    private static boolean nameConflict(String state, String constraint) {
-        return "23505".equals(state) && ("categories_personal_name_uq".equals(constraint)
-                || "categories_family_name_uq".equals(constraint));
     }
 }

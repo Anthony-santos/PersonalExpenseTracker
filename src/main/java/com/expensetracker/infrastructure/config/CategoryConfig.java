@@ -10,7 +10,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 
 import java.time.Clock;
-import java.util.UUID;
 
 @ApplicationScoped
 public class CategoryConfig {
@@ -18,20 +17,11 @@ public class CategoryConfig {
     private final FamilyCategoryAccess access;
     private final Clock clock;
 
-    // V3 has no transaction records. Replace before enabling transaction writes in Task 6.4.
-    private final CategoryUsageReader usage = new CategoryUsageReader() {
-        @Override
-        public boolean isPersonalReferenced(UUID actor, UUID categoryId) {
-            return false;
-        }
+    private final CategoryUsageReader usage;
 
-        @Override
-        public boolean isFamilyReferenced(UUID familyId, UUID categoryId) {
-            return false;
-        }
-    };
-
-    public CategoryConfig(CategoryRepository categories, AuthorizeFamilyAccessUseCase authorization, Clock clock) {
+    public CategoryConfig(CategoryRepository categories, CategoryUsageReader usage,
+                          AuthorizeFamilyAccessUseCase authorization, Clock clock) {
+        this.usage = usage;
         this.categories = categories;
         this.access = new FamilyCategoryAccessAdapter(authorization);
         this.clock = clock;
