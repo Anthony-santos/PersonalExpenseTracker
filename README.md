@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–5 and Tasks 6.1–6.3 are accepted. Task 6.4 implements transaction persistence and awaits owner acceptance. See the [Phase 5 verification results](BACKLOG.md#task-56--technical-acceptance-2026-12-28).
+**Current status** — Phases 1–5 and Tasks 6.1–6.4 are accepted. Task 6.5 implements transaction HTTP endpoints and awaits owner acceptance. See the [Phase 5 verification results](BACKLOG.md#task-56--technical-acceptance-2026-12-28).
 
 ## Source structure
 
@@ -34,6 +34,7 @@ category/controller/     Personal and family category routes and HTTP DTOs
 transaction/domain/      Immutable transactions and category references
 transaction/application/ Personal and family transaction use cases, filters and output ports
 transaction/persistence/ Scoped Panache queries, entity mapping and live category usage
+transaction/controller/  Authenticated personal and family transaction routes and HTTP DTOs
 shared/application/model/ Framework-independent page results
 shared/domain/           FinancialScope, TransactionType, Money and DateRange
 family/domain/           Family groups, memberships, invitations, roles and statuses
@@ -64,7 +65,7 @@ Family queries use the same filters and ordering as personal queries. The applic
 
 ## Transaction persistence
 
-V4 creates the transactions table with exclusive personal or family ownership, immutable identity and authorship, and two restrictive category foreign keys. PostgreSQL applies owner and filter predicates to counts and rows. The application validates amounts before storage in NUMERIC(19,2). Transaction HTTP routes remain pending.
+V4 creates the transactions table with exclusive personal or family ownership, immutable identity and authorship, and two restrictive category foreign keys. PostgreSQL applies owner and filter predicates to counts and rows. The application validates amounts before storage in NUMERIC(19,2).
 
 Money accepts positive BRL amounts up to 99999999999999999.99 and rejects more than two fractional digits without rounding. Descriptions contain 1–255 Unicode code points after trimming. The transaction date is required and may be in the future. Date ranges allow either or both bounds to be omitted and include both endpoints when present.
 
@@ -379,9 +380,17 @@ Task 4.6 passed 274 unit tests. Manual checks exercised all 13 endpoints with th
 
 Task 4.7 passed clean verification on 2026-12-28 with 274 isolated tests. Manual HTTP checks covered the family lifecycle, revocation and both orderings of concurrent invitation acceptance and archiving. PostgreSQL rejected an ownerless commit and restored the prior invitation and membership state. See the [Phase 4 acceptance record](BACKLOG.md#phase-4--family-groups) for evidence and limitations.
 
-## Planned financial API usage (unavailable today)
+## Transaction HTTP API
 
-Send the returned access token as an Authorization: Bearer header for future protected requests.
+Send `Authorization: Bearer <token>` with each request. Use `/api/v1/transactions` for personal entries or `/api/v1/families/{familyId}/transactions` for shared entries. Select a category from the same scope, owner and type.
+
+| Method | Path relative to collection | Success |
+| --- | --- | --- |
+| POST | Collection | 201 with Location and entry |
+| GET | Collection | 200 with a page |
+| GET | `/{id}` | 200 with entry |
+| PUT | `/{id}` | 200 with updated entry |
+| DELETE | `/{id}` | 204 without a body |
 
 Create a category via POST /api/v1/categories:
 ```json
@@ -393,7 +402,17 @@ Create a transaction via POST /api/v1/transactions with the returned category UU
 {"description":"Groceries","amount":250.00,"type":"EXPENSE","categoryId":"<category UUID>","date":"2026-12-23"}
 ```
 
-Retrieve a report via GET /api/v1/reports/monthly?month=2026-12.
+PUT requires the same five fields. Use a JSON number for amount and a calendar date in YYYY-MM-DD format. Responses add id, createdAt and updatedAt. Family entries also include familyGroupId and createdBy.
+
+For example, list December expenses in ascending amount order with
+
+```http
+GET /api/v1/transactions?type=EXPENSE&startDate=2026-12-01&endDate=2026-12-31&page=0&size=20&sort=amount,asc
+```
+
+Add `categoryId=<UUID>` to restrict the results further. Supported orders are `date,desc` (default), `date,asc`, `amount,asc` and `amount,desc`. Each filter can appear once. A page contains items, page, size, totalElements and totalPages. Out-of-range pages preserve the matching totals and return an empty items array.
+
+Monthly reports remain planned.
 
 See the specification for complete contracts and the backlog for verification steps.
 

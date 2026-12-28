@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–5 and Tasks 6.1–6.3 are accepted. Task 6.4 is technically complete and awaits owner acceptance. Task 6.5 requires separate authorization.
+Phases 1–5 and Tasks 6.1–6.4 are accepted. Task 6.5 is technically complete and awaits owner acceptance. Task 6.6 requires separate authorization.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -203,13 +203,17 @@ Task 6.4 verification (2026-12-28) — Clean Maven verification passed 448 isola
 - Manual use-case calls with live adapters inside a rolled-back transaction exercised personal and family creation, filtered paging, updates, deletion and usage checks. Each filtered page counted one match. Usage changed from true to false after deletion. Separate calls returned IN_USE for personal category deletion and family category retyping.
 - HTTP routes, concurrent authorization checks and full transaction acceptance remain pending.
 
+The owner accepted Task 6.4 and authorized Task 6.5 on 2026-12-28.
+
+Task 6.5 verification (2026-12-28) — Clean Maven verification passed all 473 isolated tests, including 25 new HTTP adapter cases. Packaged Quarkus against PostgreSQL verified both collections, creation with Location, detail, update, deletion, combined inclusive filters, amount ordering, stable date ties across pages, empty pages and out-of-range page totals. Invalid requests returned 400, missing authentication 401, missing categories and deleted entries 404, and referenced category deletion 409. The test transactions and categories were removed through the API. One synthetic account and family remain. Task 6.6 is pending.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
 | [x] 6.1 — Transaction domain | 5.6 | Deliver transaction, Money and DateRange | Precision, limits, description, dates and immutable author | Trace boundary examples | BR03–08 and BR14 modeled |
 | [x] 6.2 — Personal transaction use cases | 6.1 | Implement CRUD, category lookup, AND filters and stable paging | Foreign category, mismatch, sort and bounds | Review defaults and tie breaker | Private scope propagated on every call |
 | [x] 6.3 — Family transaction use cases | 6.2 | Implement scoped CRUD with author checks | Owner override, former author, archive | Walk through departed author's record | History retained and scope fixed |
 | [x] 6.4 — Persistence and database constraints | 6.3 | Migrate transactions, paired FKs and indexes, wire real category usage before writes | Mapper and conflict translation | Try mismatched FKs, referenced deletion and type change | Database rejects incompatible and in-use changes |
-| [ ] 6.5 — REST endpoints | 6.4 | Deliver private and family CRUD and pages | Filters and error mappings | Check both paths and empty pages | Stable results match contract |
+| [x] 6.5 — REST endpoints | 6.4 | Deliver private and family CRUD and pages | Filters and error mappings | Check both paths and empty pages | Stable results match contract |
 | [ ] 6.6 — Authorization and ownership validation | 6.5 | Audit nested scope and atomic permission checks | Forged author and wrong parent | Race removal against edit | No unauthorized mutation |
 | [ ] 6.7 — Technical acceptance | 6.6 | Record FR06–08 and FR16 evidence | Run CRUD regressions | Recheck category use, rollback and pagination | Both contexts and usage constraints verified |
 
