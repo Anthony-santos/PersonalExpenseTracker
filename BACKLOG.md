@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–3 and Tasks 4.1–4.5 are accepted. Task 4.6 is technically complete and awaits owner acceptance. Task 4.7 requires separate authorization.
+Phases 1–4 are accepted. Task 5.1 is technically complete and awaits owner acceptance. Task 5.2 requires explicit approval.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -114,6 +114,19 @@ Task 4.5 accepted by the project owner on 2026-12-27.
 
 Task 4.6 verification (2026-12-27) — Clean Maven verification passed 274 tests including 17 new controller, parsing and error cases. A manual three-account HTTP exercise against Compose exposed a routing conflict on invitation creation. Moving that operation to the families controller restored 201. All 13 routes passed authorized checks and returned 401 Problem Details with a Bearer challenge without authentication. Verified 400 for malformed input, 403 for insufficient privileges, 404 for inaccessible resources and 409 for conflicts. Checked inbox privacy, transfer, revocation, departure, cancellation on archive and read-only history. A fresh registration and login also verified profile and family creator identity. HTTP 500 mapping was unit-tested.
 
+Task 4.6 accepted by the project owner on 2026-12-28.
+
+### Task 4.7 — Technical acceptance (2026-12-28)
+
+Clean Maven verification passed 274 isolated tests with no failures, errors or skips. jdeps confirmed the family domain depends only on java.base and the application only on java.base and the domain. The packaged application validated V1 and V2 without applying a migration.
+
+- FR12 — Verified creation, scoped listing, detail, rename and archive over HTTP. Archived membership allowed reads and blocked edits and repeat archiving.
+- FR13 — Verified invitation creation, recipient isolation, inbox, decline and acceptance. Two concurrent acceptance/archive runs produced both valid outcomes. Acceptance first returned 204 and preserved the new member's read access. Archive first cancelled the invitation and acceptance returned 409 without granting access.
+- FR14 — Verified listing, removal, transfer, owner departure restrictions and immediate access loss after departure. A synthetic OWNER claim did not override persisted roles.
+- BR15–18 and BR20 — PostgreSQL rejected an ownerless commit and rolled back both demotion and invitation cancellation. After the subsequent valid archives, all three synthetic families had exactly one owner and no pending invitations. Two ended memberships retained their history. The rollback check used direct SQL. HTTP races exercised the application transactions.
+
+No blocking findings. Concurrent checks sampled both orderings. Family detail and roster reads still take a group lock. The local PostgreSQL role retains development superuser privileges.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
 | [x] 4.1 — Family domain | 3.5 | Model groups, members, invitations and roles | Creator, multiple groups, lifecycle | Trace join and leave | Creator represented as initial owner and local transitions enforced |
@@ -122,13 +135,17 @@ Task 4.6 verification (2026-12-27) — Clean Maven verification passed 274 tests
 | [x] 4.4 — Persistence and Flyway migrations | 4.3 | Map three tables, partial indexes and atomic lifecycle writes | Mapping and conflicts | Migrate and race invitations and transfers | No duplicate membership or owner gap |
 | [x] 4.5 — Family authorization | 4.4 | Provide current access contracts and scoped lookups | Roles, revocation, archive and wrong family | Inspect access after removal | No stale grant or foreign access |
 | [x] 4.6 — REST endpoints | 4.5 | Expose all family and invitation routes | DTOs and error mappings | Exercise each route with three accounts | Matrix and Problem Details match |
-| [ ] 4.7 — Technical acceptance | 4.6 | Record FR12–14 audit | Run lifecycle regressions | Race acceptance and archive, verify rollback | Single owner, cancelled invitations and read-only history verified |
+| [x] 4.7 — Technical acceptance | 4.6 | Record FR12–14 audit | Run lifecycle regressions | Race acceptance and archive, verify rollback | Single owner, cancelled invitations and read-only history verified |
+
+The project owner accepted Phase 4 on 2026-12-28.
 
 ## Phase 5 — Categories
 
+Task 5.1 verification (2026-12-28) — Clean Maven verification passed 292 isolated tests, including all 274 existing tests and 18 category cases. jdeps confirmed only shared domain and java.base dependencies. Reviewed both scopes, absent, conflicting and mismatched owners, original authorship, trimmed Unicode name limits and restrictions on referenced categories. Usage lookup, uniqueness and access checks remain pending.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
-| [ ] 5.1 — Category domain | 4.7 | Define shared scope, type and category invariants | Exclusive owners, trim and length | Review invalid combinations | One model covers both contexts |
+| [x] 5.1 — Category domain | 4.7 | Define shared scope, type and category invariants | Exclusive owners, trim and length | Review invalid combinations | One model covers both contexts |
 | [ ] 5.2 — Personal category use cases | 5.1 | Deliver private CRUD and usage ports | Duplicate, foreign, missing and referenced | Trace with no memberships | Private CRUD independent of families |
 | [ ] 5.3 — Family category use cases | 5.2 | Add family CRUD and access checks | Two families, removed member and archive | Compare permission matrix | Only authorized changes succeed |
 | [ ] 5.4 — Persistence and database constraints | 5.3 | Migrate owner checks and uniqueness, implement Panache adapters | Mapping and duplicate translation | Race case variants in PostgreSQL | Unique per owner and type |

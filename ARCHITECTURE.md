@@ -17,7 +17,7 @@
 | Validation | Jakarta Validation / Hibernate Validator in HTTP adapters |
 | Documentation | SmallRye OpenAPI and Swagger UI |
 
-The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. The category, transaction, savingpot and report modules remain planned.
+The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Phase 3 is accepted. V1 creates users. V2 adds family groups, members and invitations. Family persistence, application services and REST endpoints are implemented. Task 5.1 implements Category and the shared FinancialScope and TransactionType enums. Category application and adapter layers, transactions, saving pots and reports remain planned.
 
 ### Platform dependencies
 
@@ -360,7 +360,7 @@ JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), 
 
 ### ADR 002 — Family Groups and Financial Data Ownership
 
-**Accepted for Specification 2.0, implementation pending.** A user may join many families. A shared plain Java financial scope distinguishes PERSONAL and FAMILY in one category model and one transaction model. Every record has one immutable owner and a separate immutable creator. Users explicitly select family context at creation and use that family's own categories. Departure preserves authorship, history and only the narrow personal aggregate access in BR26.
+**Accepted for Specification 2.0, category domain implemented in Task 5.1.** A user may join many families. A shared plain Java financial scope distinguishes PERSONAL and FAMILY in one category model and one transaction model. Every record has one immutable owner and a separate immutable creator. Users explicitly select family context at creation and use that family's own categories. Departure preserves authorship, history and only the narrow personal aggregate access in BR26.
 
 Duplicating personal and shared models would duplicate validation. Sharing private categories would couple private changes to group history. The selected model requires paired constraints and distinct query predicates but keeps private finances independent of membership.
 

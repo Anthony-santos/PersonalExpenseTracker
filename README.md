@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–3 and Tasks 4.1–4.5 are accepted. The 13 family routes are available. Phase 4 technical acceptance and financial features remain pending.
+**Current status** — Phases 1–4 are accepted. Task 5.1 implements the category domain. Category use cases, persistence and endpoints remain planned.
 
 ## Source structure
 
@@ -27,6 +27,8 @@ auth/
     exception/           Invalid credentials and operational failures
   controller/            Login endpoint and DTOs
   security/              BCrypt hashing and verification, SmallRye token issuance
+category/domain/         Immutable personal and family categories
+shared/domain/           FinancialScope and TransactionType
 family/domain/           Family groups, memberships, invitations, roles and statuses
 family/application/      Group, invitation and membership use cases, contracts, models and errors
 family/controller/       Group, invitation and membership endpoints and HTTP DTOs
@@ -35,7 +37,13 @@ infrastructure/config/   CDI assembly and transaction decorator
 shared/controller/       Strict JSON reader and Problem Details mapping
 ```
 
-Planned modules `category`, `transaction`, `savingpot` and `report` will follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+Planned modules `transaction`, `savingpot` and `report` will follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+
+## Category domain
+
+Personal categories belong to their creator. Family categories belong to a single family and retain the original author's UUID. Names preserve case and internal spacing after trimming and must contain 1–100 Unicode code points. A referenced category can be renamed but cannot change type or be deleted.
+
+Task 5.1 passed 292 unit tests, including 18 category cases. The model takes reference status as input. Future tasks must obtain that status from trusted storage, enforce case-insensitive uniqueness per owner and type, and check current family access.
 
 ## Family domain
 
@@ -309,6 +317,8 @@ try {
 Use `name` for creation and rename, `invitedUserId` for invitations and `userId` for ownership transfer. Supply target UUIDs as strings. Only the verified token identifies the caller. See the [family routes](SPECIFICATION.md#family-api) for methods, paths and responses.
 
 Task 4.6 passed 274 unit tests. Manual checks exercised all 13 endpoints with three synthetic accounts, including authorization failures, invitation privacy, membership revocation and archive restrictions.
+
+Task 4.7 passed clean verification on 2026-12-28 with 274 isolated tests. Manual HTTP checks covered the family lifecycle, revocation and both orderings of concurrent invitation acceptance and archiving. PostgreSQL rejected an ownerless commit and restored the prior invitation and membership state. See the [Phase 4 acceptance record](BACKLOG.md#phase-4--family-groups) for evidence and limitations.
 
 ## Planned financial API usage (unavailable today)
 
