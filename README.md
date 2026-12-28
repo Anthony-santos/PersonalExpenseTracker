@@ -1,8 +1,8 @@
 # Personal Expense Tracker
 
-A planned multi-user REST API for tracking personal income and expenses, built as a learning project using Java 21, Quarkus and Clean Architecture.
+A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Status** — Public registration and login are available. Profile retrieval and financial endpoints are pending.
+**Current status** — Registration and login have recorded verification through Task 3.3. The authenticated profile is present in source. Task 3.4 verification and Task 3.5 acceptance remain open. V1 creates only the users table. All financial and family functionality below is planned.
 
 ## Source structure
 
@@ -13,11 +13,11 @@ user/
   domain/                User and Email
   application/
     RegistrationPasswordPolicy.java
-    usecase/             Registration use case and input interface
+    usecase/             Registration and current profile use cases and interfaces
     port/                Repository and password hasher interfaces
-    model/               Registration command and result
-    exception/           Duplicate email error
-  controller/            Registration endpoint and DTOs
+    model/               Registration command and results for both operations
+    exception/           Duplicate email and missing user errors
+  controller/            Registration and profile endpoints and DTOs
   persistence/           JPA entity, mapper, repository and adapter
 auth/
   application/
@@ -31,7 +31,7 @@ infrastructure/config/   CDI assembly and transaction decorator
 shared/controller/       Strict JSON reader and Problem Details mapping
 ```
 
-Authentication, category, transaction and report follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+Planned modules `family`, `category`, `transaction`, `savingpot` and `report` will follow the same feature-first layout as they grow. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
 
 ## Build and unit tests
 
@@ -51,12 +51,18 @@ Registration strips surrounding whitespace from names and preserves password inp
 
 The user domain accepts nonblank names of up to 100 Unicode code points. Email addresses are trimmed and lowercased with `Locale.ROOT` before comparison. The current format accepts unquoted ASCII addresses with a dotted domain and up to 254 characters. The user constructor checks the encoded BCrypt format only. The security adapter generates salted BCrypt hashes with cost 12.
 
-## Project features (target MVP)
-- Register, log in and retrieve the current profile.
-- Manage personal income and expense categories.
-- Manage and filter financial transactions.
-- View monthly summaries and expense totals by category.
-- Protect personal data using JWT authentication and ownership checks.
+## Development roadmap
+
+Phases 1 and 2 established the foundation and registration. Phase 3 covers authentication and profile retrieval. [The backlog](BACKLOG.md) tracks verification and owner approval.
+
+| Planned phase | What users will be able to do |
+|---|---|
+| 4 · Family groups | Join multiple groups by invitation, manage membership, transfer ownership and archive groups. |
+| 5 · Categories | Manage private or family income and expense categories in separate scopes. |
+| 6 · Transactions | Record and filter private entries without joining a family. Explicitly share an entry by creating it in a family. Only its active author or the family owner can edit or delete it. |
+| 7 · Saving pots | Track shared reserves and optional goals. Set an absolute balance and see signed differences in immutable history. No real transfers or automatic transactions occur. |
+| 8 · Reports | See personal activity plus authored family activity, including restricted historical aggregates after leaving. Family reports cover only that family. Reserve summaries stay separate from cash flow. |
+| 9 · Quality and documentation | Review architecture, security, integrity, tests and API documentation before MVP acceptance. |
 
 ## Stack
 Java 21 · Quarkus · Jakarta REST · CDI · Hibernate ORM with Panache (Repository Pattern) · Maven · PostgreSQL · Flyway · Docker Compose · Quarkus Security · BCrypt · SmallRye JWT · Hibernate Validator · SmallRye OpenAPI · JUnit 5 · Mockito
@@ -139,7 +145,7 @@ $env:JWT_ISSUER = 'expense-tracker'
 $env:JWT_AUDIENCE = 'expense-tracker-api'
 ```
 
-Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. Inbound authentication and UUID subject checks are pending.
+Unannotated REST methods are denied by default. Signing and verification share the external key. Tokens are configured for a 30-minute lifetime with required subject, expiration, issuer and audience. The profile controller checks the verified UUID subject and enforces expiration without grace. Full inbound verification remains pending.
 
 ## Swagger UI in development
 
@@ -203,7 +209,7 @@ Remove-Variable body
 
 Send one JSON object with exactly three string fields, `name`, `email` and `password`. Extra fields, repeated keys, non-string values and trailing JSON are rejected. Names must contain valid Unicode without null characters.
 
-Expect HTTP 201 with only `id`, `name`, `email` and `createdAt`. The Location points to `/api/v1/users/me`, reserved for the future profile endpoint. Reusing the normalized email returns 409. Invalid input returns 400. Unexpected failures return 500. These errors use `application/problem+json`.
+Expect HTTP 201 with only `id`, `name`, `email` and `createdAt`. The Location points to `/api/v1/users/me`, the profile route under verification. Reusing the normalized email returns 409. Invalid input returns 400. Unexpected failures return 500. These errors use `application/problem+json`.
 
 Phase 2 verification on 2026-12-25 passed 98 unit tests with `.\mvnw.cmd clean verify`. Manual checks confirmed normalized rows and BCrypt matches in PostgreSQL, 17 invalid requests, sequential duplicate rejection and one 201 plus one 409 for simultaneous requests with case variants of the same email. An application run with read-only database sessions returned a generic 500 and left no row for the failed request.
 
@@ -238,7 +244,7 @@ Only a verified account UUID reaches the issuer. The SmallRye JWT Build adapter 
 
 Task 3.3 passed 152 isolated unit tests. Manual checks against PostgreSQL verified registration, normalized login, identical 401 bodies, 12 invalid login requests, a sanitized signing failure, no-store and HS256 signatures and claims using a temporary key. Inbound bearer token rejection is pending.
 
-## Planned API usage
+## Planned financial API usage (unavailable today)
 
 Send the returned access token as an Authorization: Bearer header for future protected requests.
 

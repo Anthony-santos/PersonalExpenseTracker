@@ -17,7 +17,7 @@
 | Validation | Jakarta Validation / Hibernate Validator in HTTP adapters |
 | Documentation | SmallRye OpenAPI and Swagger UI |
 
-Select a stable, supported Quarkus platform version compatible with Java 21 and pin its BOM and Maven plugin in pom.xml during Phase 1. Use aligned extension versions from that BOM. The approved implementation restarts at Phase 1; no migration from the old framework is required. Do not delete old repository contents or database volumes as part of this restart. Prefer a fresh repository/directory or branch and a separate development database.
+The Java 21 build pins Quarkus 3.33.5 for the BOM and plugin and imports JUnit 5.14.2 first for Jupiter. Registration and login have recorded verification. Profile retrieval exists in source pending validation. V1 creates users. Family, category, transaction, savingpot and report modules and all other tables below are planned. No dependency changes are approved.
 
 ### Platform dependencies
 
@@ -52,6 +52,11 @@ flowchart LR
     CFG --> DB
     CFG --> SEC
     CFG --> APP
+    SCOPED[Planned scoped use cases] --> ACCESS[Current access port]
+    GUARD[Family adapter] --> ACCESS
+    GUARD --> FAMILY[Family application contract]
+    READ[Report adapter] --> QUERY[Report query port]
+    SCOPED --> DOM
     APP --> DOM[Domain entities and value objects]
 ```
 
@@ -76,6 +81,15 @@ src/main/java/com/expensetracker/
     application/
     controller/
     security/
+  family/
+    domain/
+    application/
+      usecase/
+      port/
+      model/
+      exception/
+    controller/
+    persistence/
   category/
     domain/
     application/
@@ -86,17 +100,25 @@ src/main/java/com/expensetracker/
     application/
     controller/
     persistence/
+  savingpot/
+    domain/
+    application/
+      usecase/
+      port/
+      model/
+      exception/
+    controller/
+    persistence/
   report/
     application/
     controller/
     persistence/
   shared/
-    domain/                # Money, TransactionType, DateRange
+    domain/                # FinancialScope, Money, TransactionType, DateRange
     application/           # framework-free page/sort models, common errors
     controller/            # shared StrictJsonReader and Problem Details translator
   infrastructure/
     config/
-    security/
 src/main/resources/
   application.properties
   db/migration/
@@ -131,6 +153,8 @@ user/
   application/
     RegistrationPasswordPolicy.java
     usecase/
+      GetCurrentUser.java
+      GetCurrentUserUseCase.java
       RegisterUser.java
       RegisterUserUseCase.java
     port/
@@ -139,8 +163,10 @@ user/
     model/
       RegisterUserCommand.java
       RegisterUserResult.java
+      GetCurrentUserResult.java
     exception/
       DuplicateEmailException.java
+      UserNotFoundException.java
   controller/
     UserController.java
     RegisterUserRequest.java
@@ -152,7 +178,7 @@ user/
     UserMapper.java
 ```
 
-The user feature owns the registration controller serving `/api/v1/auth/register`. Apply the same application layout to authentication (`auth`), category, transaction and report as their classes are added. Tests mirror the production package of the class under test.
+The user feature owns the registration controller serving `/api/v1/auth/register`. Apply the same application layout to authentication (`auth`), family, category, transaction, savingpot and report as their classes are added. Tests mirror the production package of the class under test.
 
 ### ADR 001 — Organize application packages by responsibility
 
@@ -172,11 +198,13 @@ Quarkus can start the application without a custom main class. Keep framework an
 |---|---|---|
 | User | RegisterUser, GetCurrentUser | UserRepository, PasswordHasher |
 | Auth | Login | UserCredentialsReader, PasswordVerifier, AccessTokenIssuer |
+| Family | Manage groups, invitations, membership, transfer and archive | Group, membership and invitation persistence ports |
+| Savingpot | Manage pots and goals, record balances and read history | Pot and movement persistence, current family access |
 | Category | CreateCategory, ListCategories, GetCategory, UpdateCategory, DeleteCategory | CategoryRepository, CategoryUsageReader |
 | Transaction | CreateTransaction, ListTransactions, GetTransaction, UpdateTransaction, DeleteTransaction | TransactionRepository, OwnedCategoryReader |
-| Report | GetMonthlySummary, GetExpensesByCategory | ReportQuery |
+| Report | Individual and family summaries, category aggregates and reserve evolution | ReportQuery |
 
-User identity is an explicit UUID argument supplied to use cases by the web adapter after validated authentication. Login accesses credentials through a narrow user application contract. Use framework-free pagination/filter/sort records in repository ports. Use injectable Clock for timestamps and expiry-sensitive logic; generate UUIDs on creation.
+User identity is an explicit UUID argument supplied to use cases by the web adapter after validated authentication. Login accesses credentials through the auth-owned UserCredentialsReader implemented in user.persistence. Use framework-free pagination/filter/sort records in repository ports. Use injectable Clock for timestamps and expiry-sensitive logic; generate UUIDs on creation.
 
 Register plain Java use cases through CDI producers (@Produces) in infrastructure/config. Inject application contracts into Jakarta REST controllers, not concrete persistence adapters. Place Bean Validation annotations on HTTP request DTOs and retain actual domain invariants in plain Java. REST endpoints use @Path, @GET/@POST/@PUT/@DELETE, @PathParam, @QueryParam and Response as needed; translate errors with Jakarta REST ExceptionMapper and equivalent outer security error handling. Return the existing Problem Details contract, including JSON decoding and authentication failures.
 
@@ -188,9 +216,23 @@ Use Hibernate ORM with Panache Repository Pattern, not Active Record. Map plain 
 
 ```mermaid
 erDiagram
-    USERS ||--o{ CATEGORIES : owns
-    USERS ||--o{ TRANSACTIONS : owns
+    USERS ||--o{ FAMILY_GROUPS : creates
+    USERS ||--o{ FAMILY_MEMBERS : participates
+    FAMILY_GROUPS ||--|{ FAMILY_MEMBERS : retains
+    FAMILY_GROUPS ||--o{ FAMILY_INVITATIONS : issues
+    USERS ||--o{ FAMILY_INVITATIONS : receives
+    USERS ||--o{ FAMILY_INVITATIONS : sends
+    USERS |o--o{ CATEGORIES : privatelyOwns
+    USERS |o--o{ TRANSACTIONS : privatelyOwns
+    FAMILY_GROUPS |o--o{ CATEGORIES : owns
+    FAMILY_GROUPS |o--o{ TRANSACTIONS : owns
+    USERS ||--o{ CATEGORIES : authors
+    USERS ||--o{ TRANSACTIONS : authors
     CATEGORIES ||--o{ TRANSACTIONS : classifies
+    FAMILY_GROUPS ||--o{ SAVING_POTS : owns
+    SAVING_POTS ||--o{ SAVING_POT_MOVEMENTS : records
+    USERS ||--o{ SAVING_POTS : creates
+    USERS ||--o{ SAVING_POT_MOVEMENTS : records
     USERS {
       uuid id PK
       varchar name
@@ -198,8 +240,58 @@ erDiagram
       varchar password_hash
       timestamptz created_at
     }
+    FAMILY_GROUPS {
+      uuid id PK
+      varchar name
+      uuid created_by FK
+      timestamptz created_at
+      timestamptz updated_at
+      varchar status
+    }
+    FAMILY_MEMBERS {
+      uuid id PK
+      uuid family_group_id FK
+      uuid user_id FK
+      varchar role
+      timestamptz joined_at
+      timestamptz left_at
+    }
+    FAMILY_INVITATIONS {
+      uuid id PK
+      uuid family_group_id FK
+      uuid invited_user_id FK
+      uuid invited_by FK
+      varchar status
+      timestamptz created_at
+      timestamptz responded_at
+    }
+    SAVING_POTS {
+      uuid id PK
+      uuid family_group_id FK
+      varchar name
+      numeric current_balance
+      numeric target_amount
+      uuid created_by FK
+      timestamptz created_at
+      timestamptz updated_at
+      varchar status
+      bigint version
+    }
+    SAVING_POT_MOVEMENTS {
+      uuid id PK
+      uuid saving_pot_id FK
+      numeric previous_balance
+      numeric new_balance
+      numeric amount_changed
+      varchar description
+      uuid created_by FK
+      timestamptz created_at
+    }
     CATEGORIES {
       uuid id PK
+      varchar scope
+      uuid family_group_id FK
+      uuid created_by FK
       uuid user_id FK
       varchar name
       varchar type
@@ -207,6 +299,9 @@ erDiagram
     }
     TRANSACTIONS {
       uuid id PK
+      varchar scope
+      uuid family_group_id FK
+      uuid created_by FK
       uuid user_id FK
       uuid category_id FK
       varchar description
@@ -220,13 +315,15 @@ erDiagram
 
 - Use UUID primary keys; normalized email unique; required columns NOT NULL.
 - Category type and transaction type have CHECK constraints for INCOME/EXPENSE.
-- Unique expression index on (user_id, type, lower(trim(name))) for categories.
-- Add a unique constraint on categories (user_id, id, type) and a composite foreign key from transactions (user_id, category_id, type) to it, with RESTRICT or NO ACTION for delete/update. This enforces matching ownership and type, including concurrent writes.
-- Transaction amount: NUMERIC(19,2) with CHECK (amount > 0); validate fractional precision before persistence because PostgreSQL can round to the declared scale.
-- Foreign keys reference users; no automatic cascade of financial data.
-- Index transaction queries by (user_id, date, id) and category foreign key columns; add further indexes based on query needs.
-- Use owner-scoped repository methods such as findByIdAndUserId. Never rely on filtering a global list in memory.
-- Use database aggregation for report sums; COALESCE empty totals to zero. All report queries include user_id and month bounds; input parameters are bound, not concatenated.
+### Planned PostgreSQL constraints and queries
+
+- Use new Flyway versions only. All actor and target user references point to users, family references to family_groups and movement parents to saving_pots. Preserve history with restrictive foreign keys, departure timestamps and archive states. Use UTC TIMESTAMPTZ for server events and DATE for transaction dates. Allow nulls only for optional fields and inapplicable owners or lifecycle timestamps.
+- In categories and transactions check PERSONAL with user_id alone or FAMILY with family_group_id alone. Derive created_by from authentication. Enforce immutable scope, owner and author. For categories use separate unique indexes for each owner column plus type and lower(trim(name)) on its applicable rows.
+- For each owner column define a category unique key (owner column, id, type) and a restrictive composite transaction FK (owner column, category_id, type). With MATCH SIMPLE only the inactive nullable path is skipped. Exclusive ownership makes the applicable path mandatory. Block referenced deletes and type changes even during races.
+- Require positive transaction amounts. Validate scale before PostgreSQL rounding. Use NUMERIC(19,2) for all BRL fields. Require nonnegative current, previous and new balances and a positive target when present. Enforce signed nonzero change equal to new minus previous. Keep pot names case-insensitively unique per family across statuses.
+- Partial unique indexes cover active (family_group_id, user_id) with left_at null, one active OWNER per family, and pending (family_group_id, invited_user_id). Serialize lifecycle writes on the group and check exactly one active owner at transaction completion. A unique index alone only guarantees the upper bound. Transfer atomically, retain departed rows and cancel outstanding invitations in the archive transaction.
+- Index active memberships by user and family, invitations by recipient and status, transactions by each owner plus date and id, by author and date for family activity and by category FK columns. Index pots by family and status and movements by pot, timestamp and id.
+- Bind all query inputs. Apply private ownership or authorized family predicates and parent IDs in SQL, including counts. Aggregate in PostgreSQL with zero defaults and half-open monthly ranges. Combine disjoint private-owner and family-author rows for individual reports. Avoid membership joins that multiply rows. Return only safe aggregates after departure. Family totals filter by family regardless of author. Aggregate reserves independently, summing only active pots for current totals.
 - Configure Hibernate schema validation (quarkus.hibernate-orm.schema-management.strategy=validate), not schema creation/update. Flyway is the schema owner; never rewrite applied migrations.
 
 ## 6. Authentication flow
@@ -243,9 +340,9 @@ No refresh token/revocation in the MVP: a token remains valid until expiry. Prod
 
 Compose runs PostgreSQL with a persistent named volume, healthcheck and port bound to localhost. Configure Quarkus with application.properties and %dev/%prod profiles where appropriate. Disable datasource Dev Services because Docker Compose is the explicit local database provider. Map DB_URL, DB_USERNAME and DB_PASSWORD into quarkus.datasource.jdbc.url, quarkus.datasource.username and quarkus.datasource.password; set db-kind=postgresql. Use POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD for Compose. The new development environment should use a separate database/volume if the previous implementation contains data. Never delete or reset existing volumes automatically.
 
-Flyway owns the schema: set quarkus.flyway.migrate-at-start=true; disable destructive clean-at-start and keep Hibernate schema validation enabled. In Phase 1 add a valid initial user migration and verify boot against the selected database. Do not rewrite applied migrations.
+Flyway owns the schema: set quarkus.flyway.migrate-at-start=true; disable destructive clean-at-start and keep Hibernate schema validation enabled. Phase 1 verified V1 on PostgreSQL. Do not rewrite applied migrations.
 
-JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), JWT_ISSUER and JWT_AUDIENCE. Set SmallRye signing and verification key locations to the same external value; explicitly set the signing and verification algorithms to HS256 and enforce issuer/audience/expiry. The initial setup can generate the JWK from a cryptographically random 32-byte secret; a base64 representation of the raw key is not itself a JWK. Verify exact configuration keys against the chosen version; no keys are stored in application.properties. Phase 1 establishes configuration without implementing the login endpoint; Phase 3 completes JWT issuance and enforcement. Prefer a shutdown that preserves the database volume.
+JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), JWT_ISSUER and JWT_AUDIENCE. Set SmallRye signing and verification key locations to the same external value; explicitly set the signing and verification algorithms to HS256 and enforce issuer/audience/expiry. The initial setup can generate the JWK from a cryptographically random 32-byte secret; a base64 representation of the raw key is not itself a JWK. Verify exact configuration keys against the chosen version; no keys are stored in application.properties. The profile adapter additionally checks exp and optional nbf against its Clock with zero grace after signature verification. Inbound acceptance remains open. Prefer a shutdown that preserves the database volume.
 
 ## 8. Testing boundaries
 
@@ -256,3 +353,48 @@ JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), 
 - No @QuarkusTest, @QuarkusIntegrationTest, Testcontainers, or automated database/HTTP integration suites for this MVP. Plain JUnit/Mockito tests must not boot Quarkus or require Docker.
 - Manually use Maven Quarkus dev mode against Compose for smoke checks; automated unit tests use pure Java and mocks.
 - Manually validate SQL constraints, migrations, security filters, endpoint status codes, persistence and two-user isolation. Unit mocks cannot verify these integration paths.
+
+## 9. Accepted design for planned features
+
+### ADR 002 — Family Groups and Financial Data Ownership
+
+**Accepted for Specification 2.0, implementation pending.** A user may join many families. A shared plain Java financial scope distinguishes PERSONAL and FAMILY in one category model and one transaction model. Every record has one immutable owner and a separate immutable creator. Users explicitly select family context at creation and use that family's own categories. Departure preserves authorship, history and only the narrow personal aggregate access in BR26.
+
+Duplicating personal and shared models would duplicate validation. Sharing private categories would couple private changes to group history. The selected model requires paired constraints and distinct query predicates but keeps private finances independent of membership.
+
+### ADR 003 — Family-Based Resource Authorization
+
+**Accepted for Specification 2.0, implementation pending.** Retain default-deny JWT authentication. Each consuming use case requests current access via a narrow port implemented through family application contracts. No feature imports another feature's persistence classes. Report adapters use scoped aggregate projections through application ports. Keep transactions and CDI wiring outside the core.
+
+```mermaid
+flowchart TD
+    JWT[Verify bearer and UUID] --> M[Load current membership and family state]
+    M --> P[Check nested parent and resource visibility]
+    P --> R[Check role and transaction author]
+    R --> L[Check archive state and write conflicts]
+    L --> Q[Execute scoped query or atomic write]
+```
+
+Reject invalid authentication with 401, invisible families or wrong parents with 404, unauthorized actions within visible resources with 403 and conflicting states with 409. Validate input with 400. Apply the specification matrix. Both OWNER and MEMBER may manage shared categories and pots. Only an active author or OWNER may mutate a family transaction. Only OWNER administers the family. Invitation responses check the recipient and pending state before joining. Serialize permission-sensitive writes with membership and archive changes and recheck access inside the transaction. Archived resources allow authorized reads only.
+
+Embedding permissions in JWTs would delay revocation. Live checks add reads and coordination but immediately revoke family access on departure even with an unexpired token. Personal reporting uses a separate author predicate without granting family access.
+
+### ADR 004 — Saving Pots and Immutable Movement History
+
+**Accepted for Specification 2.0, implementation pending.** A reserve tracks a balance independently of cash flow. Optional positive goals support uncapped progress and nonnegative remaining amounts. The domain stays free of JPA. Store an optimistic version on the JPA entity.
+
+```mermaid
+flowchart TD
+    A[Authorize active family and pot within write boundary] --> V[Compare client version and validate absolute balance]
+    V --> D[Compute new minus persisted balance]
+    D -->|Zero| N[No movement]
+    D -->|Signed change| U[Update pot with version check]
+    U --> H[Append both balances and signed delta with actor and server time]
+    H --> C[Commit together]
+    U -->|Stale| X[Rollback and return conflict]
+    H -->|Failure| F[Rollback both writes]
+```
+
+Treat opening as a change from zero. Goal-only updates create no movement. Guard updates at flush and commit and translate stale writes to 409. Restrict UPDATE and DELETE on movement history at the database boundary and allow corrections only through subsequent entries. Verify with a non-superuser role. The local bootstrap superuser cannot demonstrate least privilege.
+
+Replacing balances alone loses history. Client-supplied deltas would require callers to calculate changes. Absolute balances with an append-only audit trail require version retries and extra storage but support traceability without event sourcing, CQRS or messaging. No movement creates a transaction.

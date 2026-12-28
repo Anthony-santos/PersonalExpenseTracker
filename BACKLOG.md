@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Status: Registration and login verified. Protected routes and profile retrieval are pending. Keep the previous repository/database intact until separately authorized to modify or remove it. Work in order and update checkboxes only after completing and verifying each task. Estimated effort: 23 focused hours plus debugging/learning (roughly 25–35 hours overall).
+Phases 1 and 2 are accepted. Phase 3 has recorded verification through 3.3. The previous effort estimate predates Specification 2.0. Preserve existing data and update completion only after verification and required approval.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -62,59 +62,94 @@ Clean verification passed 142 tests, including all 129 existing tests. The core 
 
 Clean verification passed 152 tests. Manual checks confirmed 201/400/409 for registration, 200 for exact and normalized login, valid HS256 signatures and 1,800-second lifetimes, 12 invalid login cases returning 400, identical 401 bodies for unknown accounts and wrong passwords, and a sanitized 500 for a deliberately undersized test key.
 
-### Remaining Phase 3 work
-- [ ] Implement GetCurrentUser.
-- [ ] Verify inbound HS256 JWT validation with the external symmetric JWK, required issuer, audience and expiry.
-- [ ] Verify stateless Quarkus Security, trusted claims, generic 401 and protected routes (@Authenticated).
-- [ ] Map validated JsonWebToken subject to authenticated UUID in the outer adapter; reject missing/malformed subject.
-- [ ] Expose the profile endpoint.
-- [ ] Unit-test expired/invalid token handling where isolated and profile lookup.
+### Task 3.4 — Current User Profile
 
-Acceptance: FR02–FR03 work manually, protected endpoint denies unauthorized requests; invalid credentials do not reveal account existence.
+- [ ] Finish verification of the existing GetCurrentUser, UUID lookup, CDI assembly and protected GET /api/v1/users/me. Check isolated coverage, no-store, missing users, sanitized failures and two-account isolation.
+- [ ] Verify inbound HS256 with external JWK, issuer, audience, expiry without grace, malformed subjects, tampering, generic 401 and bearer challenges. Record clean build and manual evidence.
 
-## Phase 4 — Categories (3h)
-- [ ] Add category domain model, type and persistence migration with uniqueness constraint.
-- [ ] Define category repository and usage query ports.
-- [ ] Implement create, list, get, update and delete use cases.
-- [ ] Enforce owner, normalized uniqueness, and referenced-category deletion/type-change rules.
-- [ ] Implement Panache persistence adapters, transaction boundaries and Jakarta REST controllers.
-- [ ] Unit-test success, duplicates, missing resources, foreign ownership and in-use conflicts.
+### Task 3.5 — Authentication Validation
 
-Acceptance: FR04–FR05 and relevant BR09–BR12 covered. Until Phase 5, CategoryUsageReader may return no usage because transactions do not yet exist; replace that temporary implementation before enabling transaction writes.
+- [ ] After 3.4 approval, audit FR02–FR03, stateless security, trusted claims, registration regressions and default denial. Record unit counts and manual HTTP results. Verify invalid credentials conceal account existence.
 
-## Phase 5 — Transactions (5h)
-- [ ] Implement Transaction, Money and DateRange domain models.
-- [ ] Add transaction migration, composite category FK, check constraints and indexes.
-- [ ] Define transaction repository and owned category reader ports.
-- [ ] Implement create, get, list, update and delete use cases.
-- [ ] Enforce category compatibility, owner isolation, amount rules and valid dates.
-- [ ] Implement filters, pagination and deterministic sorting.
-- [ ] Implement Panache/JPA adapters, outer transaction boundaries and update category usage reader to query real transactions.
-- [ ] Expose REST routes and map expected constraint conflicts.
-- [ ] Unit-test validation, ownership, mismatched type, filters and all CRUD use cases.
+### Task 3.6 — Specification 2.0 documentation
 
-Acceptance: FR06–FR08 work; BR03–BR08 and BR10–BR14 enforced where relevant. A cross-user category association fails even at the DB level.
+- [ ] Owner acceptance pending. Documentation prepared for the approved expansion across the five project documents, including ADRs 002–004. No implementation or runtime checks in this task. Close separately after owner acceptance and documentation consistency review.
 
-## Phase 6 — Reports (3h)
-- [ ] Define report query ports and result records.
-- [ ] Implement monthly summary with exact decimal net balance.
-- [ ] Implement expense category aggregation.
-- [ ] Implement owner/month-scoped SQL aggregation with empty-result handling.
-- [ ] Expose report routes with required month validation.
-- [ ] Unit-test date bounds, amount calculations, empty reports and owner propagation.
+## Planned implementation
 
-Acceptance: FR09–FR10 and BR13 pass; reports exclude other users and other months.
+All tasks below require owner authorization and accepted Specification 2.0 documentation. Dependencies are cumulative. Unit checks use only isolated JUnit 5 and Mockito. Manual design reviews precede runnable adapters. Verify real migrations, constraints, HTTP behavior, rollback and concurrency manually when available.
 
-## Phase 7 — Quality and documentation (3h)
-- [ ] Complete consistent Problem Details exception handling (including security failures).
-- [ ] Configure SmallRye OpenAPI and Swagger UI with bearer authentication; keep development-only documentation exposure.
-- [ ] Review schema constraints, indexes, transaction boundaries and dependency direction.
-- [ ] Review password handling, token claims, owner-scoped reads/writes and secret configuration.
-- [ ] Run all unit tests and fix regressions.
-- [ ] Run manual acceptance checks below and record results.
-- [ ] Update README with actual startup instructions, versions, API examples and limitations.
+## Phase 4 — Family Groups
 
-Acceptance: all functional criteria and Definition of Done satisfied; any unresolved blocker is documented.
+| Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
+|---|---|---|---|---|---|
+| [ ] 4.1 — Family domain | 3.5 | Model groups, members, invitations and roles | Creator, multiple groups, lifecycle | Trace join and leave | One owner per active group |
+| [ ] 4.2 — Group management application layer | 4.1 | Deliver create, list, detail, rename and archive contracts | Owner checks and archive cancellation | Review state transitions | Archived groups reject changes |
+| [ ] 4.3 — Invitation and membership application layer | 4.2 | Implement invite, inbox, accept, decline, remove, leave and transfer | Duplicates, recipient, last owner | Trace transfer and rejoin | Membership history survives |
+| [ ] 4.4 — Persistence and Flyway migrations | 4.3 | Map three tables, partial indexes and atomic lifecycle writes | Mapping and conflicts | Migrate and race invitations and transfers | No duplicate membership or owner gap |
+| [ ] 4.5 — Family authorization | 4.4 | Provide current access contracts and scoped lookups | Roles, revocation, archive and wrong family | Inspect access after removal | No stale grant or foreign access |
+| [ ] 4.6 — REST endpoints | 4.5 | Expose all family and invitation routes | DTOs and error mappings | Exercise each route with three accounts | Matrix and Problem Details match |
+| [ ] 4.7 — Technical acceptance | 4.6 | Record FR12–14 audit | Run lifecycle regressions | Race acceptance and archive, verify rollback | Single owner, cancelled invitations and read-only history verified |
+
+## Phase 5 — Categories
+
+| Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
+|---|---|---|---|---|---|
+| [ ] 5.1 — Category domain | 4.7 | Define shared scope, type and category invariants | Exclusive owners, trim and length | Review invalid combinations | One model covers both contexts |
+| [ ] 5.2 — Personal category use cases | 5.1 | Deliver private CRUD and usage ports | Duplicate, foreign, missing and referenced | Trace with no memberships | Private CRUD independent of families |
+| [ ] 5.3 — Family category use cases | 5.2 | Add family CRUD and access checks | Two families, removed member and archive | Compare permission matrix | Only authorized changes succeed |
+| [ ] 5.4 — Persistence and database constraints | 5.3 | Migrate owner checks and uniqueness, implement Panache adapters | Mapping and duplicate translation | Race case variants in PostgreSQL | Unique per owner and type |
+| [ ] 5.5 — REST endpoints | 5.4 | Expose both CRUD sets and type filter | DTOs, path and status mapping | Try private and nested CRUD | Foreign IDs hidden and invalid input rejected |
+| [ ] 5.6 — Technical acceptance | 5.5 | Record FR04–05 and FR15 checks | Run usage and ownership suite | Verify scope indexes and isolation | Record pending real usage check for 6.4 |
+
+## Phase 6 — Transactions
+
+| Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
+|---|---|---|---|---|---|
+| [ ] 6.1 — Transaction domain | 5.6 | Deliver transaction, Money and DateRange | Precision, limits, description, dates and immutable author | Trace boundary examples | BR03–08 and BR14 modeled |
+| [ ] 6.2 — Personal transaction use cases | 6.1 | Implement CRUD, category lookup, AND filters and stable paging | Foreign category, mismatch, sort and bounds | Review defaults and tie breaker | Private scope propagated on every call |
+| [ ] 6.3 — Family transaction use cases | 6.2 | Implement scoped CRUD with author checks | Owner override, former author, archive | Walk through departed author's record | History retained and scope fixed |
+| [ ] 6.4 — Persistence and database constraints | 6.3 | Migrate transactions, paired FKs and indexes, wire real category usage before writes | Mapper and conflict translation | Try mismatched FKs, referenced deletion and type change | Database rejects incompatible and in-use changes |
+| [ ] 6.5 — REST endpoints | 6.4 | Deliver private and family CRUD and pages | Filters and error mappings | Check both paths and empty pages | Stable results match contract |
+| [ ] 6.6 — Authorization and ownership validation | 6.5 | Audit nested scope and atomic permission checks | Forged author and wrong parent | Race removal against edit | No unauthorized mutation |
+| [ ] 6.7 — Technical acceptance | 6.6 | Record FR06–08 and FR16 evidence | Run CRUD regressions | Recheck category use, rollback and pagination | Both contexts and usage constraints verified |
+
+## Phase 7 — Saving Pots
+
+| Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
+|---|---|---|---|---|---|
+| [ ] 7.1 — Saving pot domain | 6.7 | Define reserve and immutable movement models | Zero, negative, precision and name | Trace opening examples | Only valid balances accepted |
+| [ ] 7.2 — Saving pot management use cases | 7.1 | Implement create, list, detail, rename and archive | Archived names and family boundaries | Inspect role scenarios | Both roles manage active pots only |
+| [ ] 7.3 — Balance update and movement use cases | 7.2 | Calculate signed changes and expose history | Opening, increases, withdrawals, corrections and no-op | Trace 100 to 150 to 120 | Only +50 and −30 follow opening |
+| [ ] 7.4 — Optional financial goals | 7.3 | Set, change, remove and compute goals | Absent, invalid, reached and exceeded | Check uncapped examples | Goal changes never append movements |
+| [ ] 7.5 — Persistence and Flyway migrations | 7.4 | Map versioned pots and append-only movements | Mapping and constraint errors | Migrate and attempt invalid balances and history edits | Constraints and history protection verified |
+| [ ] 7.6 — Transaction and concurrency control | 7.5 | Wrap version checks and paired writes atomically | Mock stale and append failures | Race writers and force rollback | One winner and no partial writes |
+| [ ] 7.7 — REST endpoints | 7.6 | Expose seven pot operations and signed receipts | Version, input and error mapping | Check history, archive and stale responses | Correct deltas and 409 conflicts |
+| [ ] 7.8 — Technical acceptance | 7.7 | Record FR17–19 findings | Run pot regressions | Reconcile history and transaction counts | Balances traceable without cash-flow effects |
+
+## Phase 8 — Reports
+
+| Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
+|---|---|---|---|---|---|
+| [ ] 8.1 — Reporting application contracts | 7.8 | Define query ports and exact result models | Month bounds, empty and negative totals | Review BR26 disclosure fields | No persistence types in core |
+| [ ] 8.2 — Personal financial reports | 8.1 | Combine private and authored family aggregates | Former member and duplicate prevention | Trace overlapping activity | No restricted metadata or foreign rows |
+| [ ] 8.3 — Family financial reports | 8.2 | Compute monthly and both category breakdowns | Multiple authors and private exclusion | Compare two family totals | Each selected entry counted once |
+| [ ] 8.4 — Saving pot reports | 8.3 | Provide active totals, goals and balance evolution | Increases, withdrawals and archived history | Reconcile sample movements | Reserves separate from cash flow |
+| [ ] 8.5 — PostgreSQL aggregation queries | 8.4 | Implement bound scoped SQL and indexes | Projection mapping and zero defaults | Compare SQL sums and query plans | Exact totals without join duplication |
+| [ ] 8.6 — REST endpoints | 8.5 | Expose two individual and five family report routes | Month, range and response validation | Exercise empty and populated reports | All seven contracts verified |
+| [ ] 8.7 — Authorization and technical acceptance | 8.6 | Record FR09–11 and FR20–22 checks | Run isolation regressions | Revoke membership with live token | Only permitted historical aggregates survive |
+
+## Phase 9 — Quality and Documentation
+
+| Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
+|---|---|---|---|---|---|
+| [ ] 9.1 — Architectural review | 8.7 | Audit ADRs, CDI and transaction boundaries | Run use-case regressions | Inspect jdeps and wiring | Core remains independent |
+| [ ] 9.2 — Security review | 9.1 | Audit credentials, JWT, permissions and Problem Details | Run rejection and redaction cases | Check revocation, nested IDs and logs | No unauthorized disclosures |
+| [ ] 9.3 — Data integrity review | 9.2 | Audit constraints, indexes and versions | Run conflict and rollback cases | Check migrations, races and rollback | History and ownership remain consistent |
+| [ ] 9.4 — Unit test quality review | 9.3 | Map tests to requirements and close gaps | Run clean verification | Review assertions and count | Record passing count and coverage limits |
+| [ ] 9.5 — OpenAPI documentation | 9.4 | Document bearer scheme, operations and errors | Run controller tests | Compare dev Swagger and packaged exposure | Docs match implemented API and remain dev-only |
+| [ ] 9.6 — Final documentation | 9.5 | Refresh README, contracts and evidence | Check recorded suite results | Follow setup with synthetic data | Examples reproducible and accurate |
+| [ ] 9.7 — MVP acceptance | 9.6 | Publish final acceptance record | Run full unit suite | Execute complete manual checklist | Definition of Done met and blockers resolved |
 
 ## Manual MVP acceptance script
 Use two distinct synthetic accounts A/B (never real financial data).
@@ -131,6 +166,10 @@ Use two distinct synthetic accounts A/B (never real financial data).
 - [ ] A attempts to delete/change type of a used category; expect 409; after deleting referencing transactions, confirm allowed operation.
 - [ ] Restart application with preserved volume and verify data persists.
 - [ ] Confirm OpenAPI, errors, logs and responses reveal no secrets.
+
+- [ ] Add synthetic C. Join A to two families, race duplicate invites, accept and decline, transfer ownership, remove and leave. Retry with existing tokens and mismatched nested IDs.
+- [ ] Exercise member and owner edits, category isolation, archive cancellation and read-only history. Reconcile overlapping individual and family reports before and after departure.
+- [ ] Verify pot opening, corrections, optional goals, immutable history and archived names. Race equal versions and force a failed append. Check rollback, active totals and unchanged cash flow.
 
 ## Unit test coverage checklist
 - [x] User and email validation, normalization and equality.
