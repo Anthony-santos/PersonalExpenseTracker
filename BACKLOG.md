@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–5 and Tasks 6.1–6.4 are accepted. Task 6.5 is technically complete and awaits owner acceptance. Task 6.6 requires separate authorization.
+Phases 1–5 and Tasks 6.1–6.6 are accepted. Task 6.7 is technically complete. Phase 6 awaits owner acceptance. Phase 7 requires separate authorization.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -207,6 +207,29 @@ The owner accepted Task 6.4 and authorized Task 6.5 on 2026-12-28.
 
 Task 6.5 verification (2026-12-28) — Clean Maven verification passed all 473 isolated tests, including 25 new HTTP adapter cases. Packaged Quarkus against PostgreSQL verified both collections, creation with Location, detail, update, deletion, combined inclusive filters, amount ordering, stable date ties across pages, empty pages and out-of-range page totals. Invalid requests returned 400, missing authentication 401, missing categories and deleted entries 404, and referenced category deletion 409. The test transactions and categories were removed through the API. One synthetic account and family remain. Task 6.6 is pending.
 
+The owner accepted Task 6.5 and authorized Task 6.6 on 2026-12-28.
+
+Task 6.6 verification (2026-12-28) — Clean Maven verification passed 479 isolated tests, including six new cases for forged identity fields and author access through a mismatched parent. The review confirmed that membership is reread under the family lock and the same transaction covers authorization and mutation.
+
+- Packaged HTTP checks returned 400 for forged ownership fields, 403 for unauthorized mutations by current members and 404 for inaccessible personal entries, wrong parents and cross-scope categories. Query parameters could not grant owner privileges.
+- PostgreSQL confirmed both requests queued behind the same family row lock. Removal first returned 204 and the waiting edit returned 404 without changing the record. Edit first returned 200 and removal returned 204. Only the authorized edit persisted. After each removal the original token received 404 for read, edit and delete.
+- An owner edit retained the departed author, family and category. After transfer the former owner received 403 and the new owner could edit and delete. Archived reads returned 200 and writes returned 409.
+- An interrupted manual run and the completed retry retained six synthetic accounts, four families, four categories and three transactions in the development database, plus membership and invitation history. No pre-existing records were changed.
+
+The owner accepted Task 6.6 and authorized Task 6.7 on 2026-12-28.
+
+### Task 6.7 — Technical acceptance (2026-12-28)
+
+Clean Maven verification passed all 479 isolated tests with zero failures, errors or skips. jdeps confirmed that the transaction core depends only on java.base and transaction and shared core packages. Packaged startup validated V1–V4 without applying migrations. PostgreSQL reported all six transaction indexes valid.
+
+- FR06–07 — Two synthetic users kept independent personal records. Income and expense creation, listing, retrieval, updates and deletion passed. Foreign reads, mutations and category associations returned 404. Malformed input, invalid amounts and mismatched types returned 400 without changing the original entry.
+- FR08 and FR16 — Personal and family lists combined category, type and inclusive date filters, included both month boundaries and sorted amounts in both directions. Three single-item pages preserved ascending UUID order for tied dates. An out-of-range page retained the totals and an empty month returned zero totals.
+- FR16 — An active member created an entry and could not edit another author's entry (403). An owner edit preserved the member's authorship. Task 6.6 records both orderings of the removal and edit race, immediate revocation, transfer and archive checks.
+- BR10–11 — Both scopes permitted renaming a used category and rejected retyping and deletion (409). Deletion stayed blocked with one remaining reference. After the last reference was removed, retyping and deletion succeeded.
+- Rollback — In each scope a forced category type violation rolled back the preceding description edit in the same PostgreSQL subtransaction. All SQL fixtures were rolled back. HTTP checks removed only the categories and transactions created for this run. Two synthetic accounts, one family and associated membership and invitation history remain.
+
+No blocking defects were found. Phase 6 owner acceptance remains pending.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
 | [x] 6.1 — Transaction domain | 5.6 | Deliver transaction, Money and DateRange | Precision, limits, description, dates and immutable author | Trace boundary examples | BR03–08 and BR14 modeled |
@@ -214,8 +237,8 @@ Task 6.5 verification (2026-12-28) — Clean Maven verification passed all 473 i
 | [x] 6.3 — Family transaction use cases | 6.2 | Implement scoped CRUD with author checks | Owner override, former author, archive | Walk through departed author's record | History retained and scope fixed |
 | [x] 6.4 — Persistence and database constraints | 6.3 | Migrate transactions, paired FKs and indexes, wire real category usage before writes | Mapper and conflict translation | Try mismatched FKs, referenced deletion and type change | Database rejects incompatible and in-use changes |
 | [x] 6.5 — REST endpoints | 6.4 | Deliver private and family CRUD and pages | Filters and error mappings | Check both paths and empty pages | Stable results match contract |
-| [ ] 6.6 — Authorization and ownership validation | 6.5 | Audit nested scope and atomic permission checks | Forged author and wrong parent | Race removal against edit | No unauthorized mutation |
-| [ ] 6.7 — Technical acceptance | 6.6 | Record FR06–08 and FR16 evidence | Run CRUD regressions | Recheck category use, rollback and pagination | Both contexts and usage constraints verified |
+| [x] 6.6 — Authorization and ownership validation | 6.5 | Audit nested scope and atomic permission checks | Forged author and wrong parent | Race removal against edit | No unauthorized mutation |
+| [x] 6.7 — Technical acceptance | 6.6 | Record FR06–08 and FR16 evidence | Run CRUD regressions | Recheck category use, rollback and pagination | Both contexts and usage constraints verified |
 
 ## Phase 7 — Saving Pots
 

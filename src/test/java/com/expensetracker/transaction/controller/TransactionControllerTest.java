@@ -77,6 +77,17 @@ class TransactionControllerTest {
         assertThrows(JsonProcessingException.class, () -> reader.readValue(json));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"createdBy", "userId", "familyGroupId", "scope", "role"})
+    void rejectsIdentityOverridesOnOtherwiseValidTransactions(String field) {
+        var reader = new StrictJsonReader().apply(new ObjectMapper(), TransactionRequest.class);
+        var json = """
+                {"description":"Trip","amount":10,"type":"EXPENSE","categoryId":"%s",
+                 "date":"2028-02-29","%s":"%s"}
+                """.formatted(category, field, actor);
+        assertThrows(JsonProcessingException.class, () -> reader.readValue(json));
+    }
+
     @Test
     void emptyPagePreservesDefaults() {
         var defaults = TransactionQuery.of(null, null, null, null, null, null);

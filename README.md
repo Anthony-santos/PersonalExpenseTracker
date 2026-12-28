@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–5 and Tasks 6.1–6.4 are accepted. Task 6.5 implements transaction HTTP endpoints and awaits owner acceptance. See the [Phase 5 verification results](BACKLOG.md#task-56--technical-acceptance-2026-12-28).
+**Current status** — Phases 1–5 and Tasks 6.1–6.6 are accepted. [Phase 6 technical verification](BACKLOG.md#task-67--technical-acceptance-2026-12-28) passed 479 unit tests and manual transaction checks. Phase 6 awaits owner acceptance. Phase 7 has not started.
 
 ## Source structure
 

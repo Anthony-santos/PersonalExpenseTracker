@@ -100,6 +100,25 @@ class FamilyTransactionUseCasesTest {
     }
 
     @Test
+    void authorshipDoesNotGrantAccessThroughAnotherFamily() {
+        var other = UUID.randomUUID();
+        when(access.requireWrite(author, other)).thenReturn(MEMBER);
+        when(rows.findFamily(other, id)).thenReturn(Optional.of(entry));
+
+        assertEquals(NOT_FOUND, assertThrows(TransactionException.class,
+                () -> update.execute(author, other, id, command)).reason());
+        assertEquals(NOT_FOUND, assertThrows(TransactionException.class,
+                () -> delete.execute(author, other, id)).reason());
+
+        var order = inOrder(access, rows);
+        order.verify(access).requireWrite(author, other);
+        order.verify(rows).findFamily(other, id);
+        order.verify(access).requireWrite(author, other);
+        order.verify(rows).findFamily(other, id);
+        verifyNoMoreInteractions(access, rows, categories);
+    }
+
+    @Test
     void ownerCannotOverrideParentOrPrivateScope() {
         when(access.requireWrite(actor, family)).thenReturn(OWNER);
         var other = UUID.randomUUID();
