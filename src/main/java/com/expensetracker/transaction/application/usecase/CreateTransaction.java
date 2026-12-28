@@ -28,7 +28,7 @@ public final class CreateTransaction implements CreateTransactionUseCase {
         var category = PersonalTransactions.category(categories, actor, command.categoryId());
         var entry = Transaction.personal(UUID.randomUUID(), actor, category, command.description(),
                 command.amount(), command.type(), command.date(), clock.instant());
-        PersonalTransactions.write(() -> repository.insertPersonal(actor, entry));
+        TransactionOperations.run(() -> repository.insertPersonal(actor, entry));
         return TransactionResult.from(entry);
     }
 }

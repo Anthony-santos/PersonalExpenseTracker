@@ -27,7 +27,7 @@ public final class UpdateTransaction implements UpdateTransactionUseCase {
         var category = PersonalTransactions.category(categories, actor, command.categoryId());
         var entry = current.update(category, command.description(),
                 command.amount(), command.type(), command.date(), clock.instant());
-        PersonalTransactions.write(() -> repository.updatePersonal(actor, entry));
+        TransactionOperations.run(() -> repository.updatePersonal(actor, entry));
         return TransactionResult.from(entry);
     }
 }

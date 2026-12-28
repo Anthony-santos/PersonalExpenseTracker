@@ -6,9 +6,9 @@ import com.expensetracker.transaction.application.port.OwnedCategoryReader;
 import com.expensetracker.transaction.application.port.TransactionRepository;
 import com.expensetracker.transaction.domain.Transaction;
 
-import java.util.Objects;
 import java.util.UUID;
-import java.util.function.Supplier;
+
+import static com.expensetracker.transaction.application.usecase.TransactionOperations.query;
 
 import static com.expensetracker.transaction.application.exception.TransactionException.Reason.*;
 
@@ -36,22 +36,5 @@ final class PersonalTransactions {
                 .filter(ref -> id.equals(ref.id()) && ref.scope() == FinancialScope.PERSONAL
                         && actor.equals(ref.ownerId()))
                 .orElseThrow(() -> new TransactionException(NOT_FOUND));
-    }
-
-    static <T> T query(Supplier<T> operation) {
-        try {
-            return Objects.requireNonNull(operation.get());
-        } catch (TransactionException expected) {
-            throw expected;
-        } catch (RuntimeException failure) {
-            throw new TransactionException(PERSISTENCE_FAILURE);
-        }
-    }
-
-    static void write(Runnable operation) {
-        query(() -> {
-            operation.run();
-            return true;
-        });
     }
 }

@@ -7,7 +7,8 @@ import com.expensetracker.transaction.domain.Transaction;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Restrict every operation to PERSONAL and the actor. Missing mutation targets must raise NOT_FOUND. */
+/** Scope personal operations to PERSONAL and actor, family operations to FAMILY and familyId.
+ * Missing mutation targets must raise NOT_FOUND. Preserve original authorship on updates. */
 public interface TransactionRepository {
     Optional<Transaction> findPersonal(UUID actor, UUID id);
 
@@ -19,4 +20,15 @@ public interface TransactionRepository {
     void updatePersonal(UUID actor, Transaction entry);
 
     void deletePersonal(UUID actor, UUID id);
+
+    Optional<Transaction> findFamily(UUID familyId, UUID id);
+
+    /** Apply the same filters and stable ordering as listPersonal to the selected family only. */
+    Page<Transaction> listFamily(UUID familyId, TransactionQuery query);
+
+    void insertFamily(UUID familyId, Transaction entry);
+
+    void updateFamily(UUID familyId, Transaction entry);
+
+    void deleteFamily(UUID familyId, UUID id);
 }

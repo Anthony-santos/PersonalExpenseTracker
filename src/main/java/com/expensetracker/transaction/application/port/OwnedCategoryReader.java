@@ -7,4 +7,6 @@ import java.util.UUID;
 
 public interface OwnedCategoryReader {
     Optional<CategoryReference> findPersonal(UUID actor, UUID categoryId);
+
+    Optional<CategoryReference> findFamily(UUID familyId, UUID categoryId);
 }

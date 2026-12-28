@@ -15,6 +15,6 @@ public final class DeleteTransaction implements DeleteTransactionUseCase {
     @Override
     public void execute(UUID actor, UUID id) {
         PersonalTransactions.find(repository, actor, id);
-        PersonalTransactions.write(() -> repository.deletePersonal(actor, id));
+        TransactionOperations.run(() -> repository.deletePersonal(actor, id));
     }
 }

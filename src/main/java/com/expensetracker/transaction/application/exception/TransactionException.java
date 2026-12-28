@@ -1,7 +1,7 @@
 package com.expensetracker.transaction.application.exception;
 
 public final class TransactionException extends RuntimeException {
-    public enum Reason { NOT_FOUND, PERSISTENCE_FAILURE }
+    public enum Reason { NOT_FOUND, INSUFFICIENT_PERMISSION, ARCHIVED, CONFLICT, PERSISTENCE_FAILURE }
 
     private final Reason reason;
 
