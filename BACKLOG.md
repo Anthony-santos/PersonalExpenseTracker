@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–6 and Tasks 7.1–7.2 are accepted. Phase 7 is technically complete and awaits owner acceptance. Phase 8 requires separate authorization.
+Phases 1–7 and Task 8.1 are accepted. Reporting application work is complete through Task 8.4. Task 8.5 requires owner approval.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -277,12 +277,20 @@ Task 7.8 verification (2026-12-28) — Clean Maven verification passed 562 isola
 
 ## Phase 8 — Reports
 
+Task 8.4 — Clean verification passed 590 isolated tests. Reconciled the 100 → 150 → 120 fixture with 50 in increases and 30 in withdrawals. Reviewed active-only totals, archived history, UTC bounds and denied access. All Tasks 8.2–8.4 checks used application projections. No SQL or HTTP verification was performed.
+
+Task 8.3 — Clean verification passed 583 tests. Compared mocked family balances of 9.00 and −10.00. Both category types require current access and exclude personal subtotals. Multi-author selection and private row exclusion remain database checks.
+
+Task 8.2 — Clean verification passed 578 tests. Traced one consolidated monthly read per actor and a 10.00 expense total with 1.00 visible and 9.00 restricted. Duplicate groups and unreconciled totals fail closed. Row ownership and membership filtering require later SQL verification.
+
+On 2026-12-28 the owner accepted Phase 7 and authorized Task 8.1. Clean Maven verification passed 572 isolated tests, including 10 new report tests. jdeps found only java.base and the shared domain in the reporting core. BR26 field review confirmed that the approved restrictedTotal carries only an amount. Visible rows contain category IDs and names, so future queries must exclude restricted rows before projection. Database and HTTP verification belong to later tasks.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
-| [ ] 8.1 — Reporting application contracts | 7.8 | Define query ports and exact result models | Month bounds, empty and negative totals | Review BR26 disclosure fields | No persistence types in core |
-| [ ] 8.2 — Personal financial reports | 8.1 | Combine private and authored family aggregates | Former member and duplicate prevention | Trace overlapping activity | No restricted metadata or foreign rows |
-| [ ] 8.3 — Family financial reports | 8.2 | Compute monthly and both category breakdowns | Multiple authors and private exclusion | Compare two family totals | Each selected entry counted once |
-| [ ] 8.4 — Saving pot reports | 8.3 | Provide active totals, goals and balance evolution | Increases, withdrawals and archived history | Reconcile sample movements | Reserves separate from cash flow |
+| [x] 8.1 — Reporting application contracts | 7.8 | Define query ports and exact result models | Month bounds, empty and negative totals | Review BR26 disclosure fields | No persistence types in core |
+| [x] 8.2 — Personal financial reports | 8.1 | Combine private and authored family aggregates | Former member and duplicate prevention | Trace overlapping activity | No restricted metadata or foreign rows |
+| [x] 8.3 — Family financial reports | 8.2 | Compute monthly and both category breakdowns | Multiple authors and private exclusion | Compare two family totals | Each selected entry counted once |
+| [x] 8.4 — Saving pot reports | 8.3 | Provide active totals, goals and balance evolution | Increases, withdrawals and archived history | Reconcile sample movements | Reserves separate from cash flow |
 | [ ] 8.5 — PostgreSQL aggregation queries | 8.4 | Implement bound scoped SQL and indexes | Projection mapping and zero defaults | Compare SQL sums and query plans | Exact totals without join duplication |
 | [ ] 8.6 — REST endpoints | 8.5 | Expose two individual and five family report routes | Month, range and response validation | Exercise empty and populated reports | All seven contracts verified |
 | [ ] 8.7 — Authorization and technical acceptance | 8.6 | Record FR09–11 and FR20–22 checks | Run isolation regressions | Revoke membership with live token | Only permitted historical aggregates survive |

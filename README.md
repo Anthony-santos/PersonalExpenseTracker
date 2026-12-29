@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–6 and Tasks 7.1–7.2 are accepted. [Phase 7 technical verification](BACKLOG.md#phase-7--saving-pots) passed all 562 unit tests and manual database and HTTP checks. Phase 7 awaits owner acceptance. Phase 8 has not started.
+**Current status** — Phases 1–7 and Task 8.1 are accepted. Personal, family and saving pot reporting use cases are implemented through Task 8.4. Database queries and report routes are pending.
 
 ## Source structure
 
@@ -442,7 +442,7 @@ GET /api/v1/transactions?type=EXPENSE&startDate=2026-12-01&endDate=2026-12-31&pa
 
 Add `categoryId=<UUID>` to restrict the results further. Supported orders are `date,desc` (default), `date,asc`, `amount,asc` and `amount,desc`. Each filter can appear once. A page contains items, page, size, totalElements and totalPages. Out-of-range pages preserve the matching totals and return an empty items array.
 
-Monthly reports remain planned.
+Monthly report contracts use calendar months, exact BRL totals and a signed income-minus-expenses balance. Personal expense totals include a single anonymous `restrictedTotal` for the caller's expenses in families they have left. This subtotal is already included in the overall total.
 
 See the specification for complete contracts and the backlog for verification steps.
 

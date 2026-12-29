@@ -267,7 +267,7 @@ A subsequent balance of BRL 120.00 produces −30.00. Present the signed differe
 
 ### Planned reporting semantics
 
-Both individual routes above aggregate PERSONAL entries owned by the caller plus FAMILY entries authored by the caller across families. Use the same monthly boundaries and category grouping. BR26 overrides the ordinary category response after departure. The representation of restricted category buckets needs approval before implementation. Never expose a restricted category ID or name.
+Both individual routes above aggregate PERSONAL entries owned by the caller plus FAMILY entries authored by the caller across families. Use the same monthly boundaries and category grouping. BR26 overrides the ordinary category response after departure. Combine all such authored expenses into a single restrictedTotal included once in totalExpenses. Omit these entries from category rows and disclose no family identifiers. Never expose a restricted category ID or name.
 
 | Method | Path | Query | 200 response |
 |---|---|---|---|
