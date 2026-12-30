@@ -1,5 +1,8 @@
 /target/
 /.quarkus/
+/backend/target/
+/backend/.quarkus/
+/backend/.idea/
 /.idea/
 *.iml
 .env
