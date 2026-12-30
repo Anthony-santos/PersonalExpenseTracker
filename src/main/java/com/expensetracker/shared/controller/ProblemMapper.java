@@ -3,6 +3,7 @@ package com.expensetracker.shared.controller;
 import com.expensetracker.auth.application.exception.InvalidCredentialsException;
 import com.expensetracker.category.application.exception.CategoryException;
 import com.expensetracker.family.application.exception.FamilyException;
+import com.expensetracker.report.application.exception.ReportNotFoundException;
 import com.expensetracker.savingpot.application.exception.SavingPotException;
 import com.expensetracker.transaction.application.exception.TransactionException;
 import com.expensetracker.user.application.exception.DuplicateEmailException;
@@ -85,6 +86,11 @@ public class ProblemMapper {
             case CONFLICT -> problem(Response.Status.CONFLICT, "Operation conflicts with the current state.", uri);
             case PERSISTENCE_FAILURE -> unexpected(uri);
         };
+    }
+
+    @ServerExceptionMapper(ReportNotFoundException.class)
+    public Response reportNotFound(UriInfo uri) {
+        return problem(Response.Status.NOT_FOUND, "Resource not found.", uri);
     }
 
     @ServerExceptionMapper(UserNotFoundException.class)

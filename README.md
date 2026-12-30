@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–7 and Task 8.1 are accepted. Personal, family and saving pot reporting use cases are implemented through Task 8.4. Database queries and report routes are pending.
+**Current status** — Phases 1–7 are accepted. All seven Phase 8 report routes are implemented. Phase 8 awaits owner acceptance.
 
 ## Source structure
 
@@ -39,6 +39,9 @@ savingpot/domain/        Immutable family saving pots, statuses and balance move
 savingpot/application/   Family access, pot management use cases and repository contracts
 savingpot/persistence/   Versioned pots and append-only movement history
 savingpot/controller/    Authenticated family saving pot routes and HTTP DTOs
+report/application/      Personal, family and reserve report use cases and contracts
+report/persistence/      Scoped PostgreSQL aggregates through JDBC
+report/controller/       Authenticated report routes and HTTP responses
 shared/application/model/ Framework-independent page results
 shared/domain/           FinancialScope, TransactionType, Money and DateRange
 family/domain/           Family groups, memberships, invitations, roles and statuses
@@ -49,7 +52,7 @@ infrastructure/config/   CDI assembly and transaction decorator
 shared/controller/       Strict JSON reader and Problem Details mapping
 ```
 
-The planned `report` module will follow the same feature-first layout. A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
+A single policy stays in `application` until multiple classes justify `application.policy`. See [ADR 001](ARCHITECTURE.md#adr-001--organize-application-packages-by-responsibility) for the rationale.
 
 ## Saving pot domain
 
@@ -442,7 +445,23 @@ GET /api/v1/transactions?type=EXPENSE&startDate=2026-12-01&endDate=2026-12-31&pa
 
 Add `categoryId=<UUID>` to restrict the results further. Supported orders are `date,desc` (default), `date,asc`, `amount,asc` and `amount,desc`. Each filter can appear once. A page contains items, page, size, totalElements and totalPages. Out-of-range pages preserve the matching totals and return an empty items array.
 
+## Reports
+
+Send authenticated GET requests under `/api/v1` with the same bearer token used for transactions. Replace the path placeholders with UUIDs.
+
+| Path | Query |
+|---|---|
+| `/reports/monthly` | `?month=2026-12` |
+| `/reports/categories` | `?month=2026-12` |
+| `/families/{id}/reports/monthly-summary` | `?month=2026-12` |
+| `/families/{id}/reports/expenses-by-category` | `?month=2026-12` |
+| `/families/{id}/reports/income-by-category` | `?month=2026-12` |
+| `/families/{id}/reports/saving-pots` | None |
+| `/families/{id}/saving-pots/{potId}/reports/balance-evolution` | Optional inclusive UTC dates such as `?startDate=2026-12-01&endDate=2026-12-31` |
+
 Monthly report contracts use calendar months, exact BRL totals and a signed income-minus-expenses balance. Personal expense totals include a single anonymous `restrictedTotal` for the caller's expenses in families they have left. This subtotal is already included in the overall total.
+
+Personal results include your private transactions and family activity you authored. Family results include all authors in that family. Adding these views together would count shared activity twice. Remaining members can read archived history. Archived pots do not contribute to the active balance. Withdrawals appear as negative changes and a positive withdrawal total.
 
 See the specification for complete contracts and the backlog for verification steps.
 

@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–7 and Task 8.1 are accepted. Reporting application work is complete through Task 8.4. Task 8.5 requires owner approval.
+Phases 1–7 and Task 8.1 are accepted. Phase 8 is technically complete and awaits owner acceptance. Phase 9 has not started.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -277,6 +277,12 @@ Task 7.8 verification (2026-12-28) — Clean Maven verification passed 562 isola
 
 ## Phase 8 — Reports
 
+Task 8.7 — Technical acceptance passed on 2026-12-29 with 596 isolated tests. FR09–11 and FR20–22 were checked against packaged Quarkus and PostgreSQL. Personal income 4500 and expenses 1850 yielded 2650. Two authors contributed 60 and 40 to family expenses of 100. The departing member retained 55 in personal expenses including 40 restricted and 15 visible. All five family routes returned 404 with the original token. Remaining members could read archived history. A 100 increase and 30 withdrawal reconciled to 70. An archived pot worth 15 contributed zero active balance. December and January separated 0.30 and 0.29 correctly. Synthetic data was retained.
+
+Task 8.6 — 596 tests passed. Split controller paths after manual checks detected route shadowing. All seven authenticated routes returned expected empty and populated values after correction. Invalid and missing months returned 400 and missing authentication returned 401.
+
+Task 8.5 — 593 tests passed. Independent SQL matched both personal expense groups (20 and 10) and all five pot balances. PostgreSQL used saving_pot_history and scanned three transactions. Existing V2–V5 indexes cover scope and time filters.
+
 Task 8.4 — Clean verification passed 590 isolated tests. Reconciled the 100 → 150 → 120 fixture with 50 in increases and 30 in withdrawals. Reviewed active-only totals, archived history, UTC bounds and denied access. All Tasks 8.2–8.4 checks used application projections. No SQL or HTTP verification was performed.
 
 Task 8.3 — Clean verification passed 583 tests. Compared mocked family balances of 9.00 and −10.00. Both category types require current access and exclude personal subtotals. Multi-author selection and private row exclusion remain database checks.
@@ -291,9 +297,9 @@ On 2026-12-28 the owner accepted Phase 7 and authorized Task 8.1. Clean Maven ve
 | [x] 8.2 — Personal financial reports | 8.1 | Combine private and authored family aggregates | Former member and duplicate prevention | Trace overlapping activity | No restricted metadata or foreign rows |
 | [x] 8.3 — Family financial reports | 8.2 | Compute monthly and both category breakdowns | Multiple authors and private exclusion | Compare two family totals | Each selected entry counted once |
 | [x] 8.4 — Saving pot reports | 8.3 | Provide active totals, goals and balance evolution | Increases, withdrawals and archived history | Reconcile sample movements | Reserves separate from cash flow |
-| [ ] 8.5 — PostgreSQL aggregation queries | 8.4 | Implement bound scoped SQL and indexes | Projection mapping and zero defaults | Compare SQL sums and query plans | Exact totals without join duplication |
-| [ ] 8.6 — REST endpoints | 8.5 | Expose two individual and five family report routes | Month, range and response validation | Exercise empty and populated reports | All seven contracts verified |
-| [ ] 8.7 — Authorization and technical acceptance | 8.6 | Record FR09–11 and FR20–22 checks | Run isolation regressions | Revoke membership with live token | Only permitted historical aggregates survive |
+| [x] 8.5 — PostgreSQL aggregation queries | 8.4 | Implement bound scoped SQL and indexes | Projection mapping and zero defaults | Compare SQL sums and query plans | Exact totals without join duplication |
+| [x] 8.6 — REST endpoints | 8.5 | Expose two individual and five family report routes | Month, range and response validation | Exercise empty and populated reports | All seven contracts verified |
+| [x] 8.7 — Authorization and technical acceptance | 8.6 | Record FR09–11 and FR20–22 checks | Run isolation regressions | Revoke membership with live token | Only permitted historical aggregates survive |
 
 ## Phase 9 — Quality and Documentation
 
@@ -315,7 +321,7 @@ Use two distinct synthetic accounts A/B (never real financial data).
 - [ ] Login successfully; invalid password and absent/expired token return 401.
 - [ ] A and B each create categories with the same name; duplicates within A/type return 409.
 - [ ] A creates income 4500.00 and expenses 250.00 and 1600.00 in the same month; B creates different transactions.
-- [ ] Verify A's monthly totals (4500.00, 1850.00, 2650.00) and category report; verify B's entries never appear.
+- [x] Verify A's monthly totals (4500.00, 1850.00, 2650.00) and category report; verify B's entries never appear.
 - [ ] Verify filters, pagination, sorting, empty month and date boundaries.
 - [ ] Verify invalid amounts, malformed inputs and mismatched category type return 400.
 - [ ] B attempts to get, update, delete and associate A's category/transaction IDs; expect 404 and no data changes.
