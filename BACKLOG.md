@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Development Backlog
 
-Phases 1–7 and Task 8.1 are accepted. Phase 8 is technically complete and awaits owner acceptance. Phase 9 has not started.
+Phases 1–7 and Task 8.1 are accepted. Phase 8 is technically complete. Phase 9 technical checks are complete. MVP owner acceptance is pending.
 
 ## Phase 1 — Foundation (2h)
 - [x] Initialize a new Java 21 Quarkus Maven project with its wrapper; select a stable supported BOM and matching Maven plugin. Use a separate directory/branch if needed; do not delete the previous project.
@@ -303,37 +303,70 @@ On 2026-12-28 the owner accepted Phase 7 and authorized Task 8.1. Clean Maven ve
 
 ## Phase 9 — Quality and Documentation
 
+Task 9.7 (2026-12-30) — MVP technical acceptance passed. Clean Maven verification ran 599 unit tests with zero failures, errors or skips. jdeps confirmed inward core dependencies. Manual evidence follows below. Owner acceptance remains pending.
+
+Task 9.6 (2026-12-30) — Updated setup, schema inspection, Swagger usage and implementation status without changing business rules. Ran the PowerShell examples on an alternate local port with synthetic data. Registration returned 201, login returned 200 with no-store and 1800 seconds, the profile matched the new UUID and an empty month returned zero. The current full suite contains 599 tests.
+
+Task 9.5 (2026-12-30) — 122 controller, reader and mapper tests passed. Development Swagger returned 200. The document contained 50 operations, 48 bearer requirements, five required month parameters and Problem Details schemas for all documented errors. Fixed six action statuses, scalar filters and the saving pot PATCH schema. Clean packaging restored missing resources after dev mode. Both documentation routes returned 404 in the packaged application.
+
+Task 9.4 (2026-12-30) — Clean verification passed 599 isolated tests in 58 classes. Added controller assertions for restricted totals, authenticated family selection and signed withdrawal mapping. No skipped cases. The mapping below describes behavioral evidence, not measured line coverage. SQL, CDI, HTTP routing, token enforcement and races also require manual checks.
+
+Task 9.3 (2026-12-30) — 414 targeted tests passed. Reviewed ownership constraints, partial unique indexes, category foreign keys and version guards. Existing V1–V5 and all indexes were valid. No owner or movement reconciliation failures. In a separate database, duplicate invitation and equal-version balance races each produced 201 and 409. An inconsistent append rolled back its preceding update to 30.00 at version 2 with two movements. Movement edits failed.
+
+Task 9.1 architectural review (2026-12-30) — Clean Maven verification passed all 596 tests, including 209 in application.usecase packages. Class-level jdeps analysis of 14 application and domain directories found only java.base and project core dependencies. ADR 001 package boundaries hold. All 49 controller use case contracts have CDI producers. Family authorization is assembled separately for consuming features. Reviewed ADRs 002–004 against scoped ownership, family access ports and the atomic saving pot balance and movement write. Write boundaries remain in infrastructure. No blocking finding.
+
+The saving pot PATCH route uses the transactional UpdateSavingPot contract. The separate RenameSavingPot wrapper currently serves tests only. The architecture table now lists the production contract and the previously omitted FamilyReportAccess port.
+
+Task 9.2 security review (2026-12-30) — Clean verification passed 596 tests including rejection and redaction cases. Reviewed BCrypt input limits, dummy verification, external HS256 keys, issuer and audience checks, UUID subjects, strict expiration, default-deny routes and current family permissions. No blocking disclosure was observed.
+
+With two synthetic users and two families, packaged HTTP checks returned identical 401 problems for unknown users and incorrect passwords, Bearer challenges for missing and invalid tokens, 400 for oversized input, 403 for member archive and 409 for an archived write. Four mismatched parent references returned 404. The same token received 200 on five family reads before leaving and 404 afterward. The local application log contained no sampled passwords, tokens, signing key or BCrypt hash patterns. This check excluded external logging systems. Synthetic records remain in PostgreSQL. The temporary signing key was removed.
+
 | Pending task and objective | Depends on | Scope and deliverable | Unit tests | Manual verification | Acceptance |
 |---|---|---|---|---|---|
-| [ ] 9.1 — Architectural review | 8.7 | Audit ADRs, CDI and transaction boundaries | Run use-case regressions | Inspect jdeps and wiring | Core remains independent |
-| [ ] 9.2 — Security review | 9.1 | Audit credentials, JWT, permissions and Problem Details | Run rejection and redaction cases | Check revocation, nested IDs and logs | No unauthorized disclosures |
-| [ ] 9.3 — Data integrity review | 9.2 | Audit constraints, indexes and versions | Run conflict and rollback cases | Check migrations, races and rollback | History and ownership remain consistent |
-| [ ] 9.4 — Unit test quality review | 9.3 | Map tests to requirements and close gaps | Run clean verification | Review assertions and count | Record passing count and coverage limits |
-| [ ] 9.5 — OpenAPI documentation | 9.4 | Document bearer scheme, operations and errors | Run controller tests | Compare dev Swagger and packaged exposure | Docs match implemented API and remain dev-only |
-| [ ] 9.6 — Final documentation | 9.5 | Refresh README, contracts and evidence | Check recorded suite results | Follow setup with synthetic data | Examples reproducible and accurate |
-| [ ] 9.7 — MVP acceptance | 9.6 | Publish final acceptance record | Run full unit suite | Execute complete manual checklist | Definition of Done met and blockers resolved |
+| [x] 9.1 — Architectural review | 8.7 | Audit ADRs, CDI and transaction boundaries | Run use-case regressions | Inspect jdeps and wiring | Core remains independent |
+| [x] 9.2 — Security review | 9.1 | Audit credentials, JWT, permissions and Problem Details | Run rejection and redaction cases | Check revocation, nested IDs and logs | No unauthorized disclosures |
+| [x] 9.3 — Data integrity review | 9.2 | Audit constraints, indexes and versions | Run conflict and rollback cases | Check migrations, races and rollback | History and ownership remain consistent |
+| [x] 9.4 — Unit test quality review | 9.3 | Map tests to requirements and close gaps | Run clean verification | Review assertions and count | Record passing count and coverage limits |
+| [x] 9.5 — OpenAPI documentation | 9.4 | Document bearer scheme, operations and errors | Run controller tests | Compare dev Swagger and packaged exposure | Docs match implemented API and remain dev-only |
+| [x] 9.6 — Final documentation | 9.5 | Refresh README, contracts and evidence | Check recorded suite results | Follow setup with synthetic data | Examples reproducible and accurate |
+| [x] 9.7 — MVP acceptance | 9.6 | Publish final acceptance record | Run full unit suite | Execute complete manual checklist | Definition of Done met and blockers resolved |
 
 ## Manual MVP acceptance script
+V1–V5 applied on an empty database in the existing Compose volume. Restart validated five rows and preserved A's 4500 income and 1850 expenses. B's 100 expense remained separate. All seven cross-account attempts returned 404. CRUD deletion used only a disposable synthetic entry and category.
+
+A joined two families. Duplicate invitations returned 201 and 409. A member edited their own entry but received 403 on the owner's. After departure the same token received 404. A retained 1865 in expenses including 15 restricted. Family expenses remained 45. Transfer, removal, cancellation and archived reads passed.
+
+The reserve trace was 100 → 120 → 90. Goal changes added no movements. Equal-version writes returned 201 and 409. An inconsistent SQL append rolled back the preceding update in a PostgreSQL subtransaction, preserving version 5, balance 90 and three movements. Archive excluded 90 from active reserves and kept the name reserved. Family expenses stayed at 45. Both review databases retain synthetic records.
+
 Use two distinct synthetic accounts A/B (never real financial data).
 
-- [ ] Start PostgreSQL and the application on a clean development database; confirm Flyway succeeds.
-- [ ] Register A/B; duplicate normalized email returns 409.
-- [ ] Login successfully; invalid password and absent/expired token return 401.
-- [ ] A and B each create categories with the same name; duplicates within A/type return 409.
-- [ ] A creates income 4500.00 and expenses 250.00 and 1600.00 in the same month; B creates different transactions.
+- [x] Start PostgreSQL and the application on a clean development database; confirm Flyway succeeds.
+- [x] Register A/B; duplicate normalized email returns 409.
+- [x] Login successfully; invalid password and absent/expired token return 401.
+- [x] A and B each create categories with the same name; duplicates within A/type return 409.
+- [x] A creates income 4500.00 and expenses 250.00 and 1600.00 in the same month; B creates different transactions.
 - [x] Verify A's monthly totals (4500.00, 1850.00, 2650.00) and category report; verify B's entries never appear.
-- [ ] Verify filters, pagination, sorting, empty month and date boundaries.
-- [ ] Verify invalid amounts, malformed inputs and mismatched category type return 400.
-- [ ] B attempts to get, update, delete and associate A's category/transaction IDs; expect 404 and no data changes.
-- [ ] A attempts to delete/change type of a used category; expect 409; after deleting referencing transactions, confirm allowed operation.
-- [ ] Restart application with preserved volume and verify data persists.
-- [ ] Confirm OpenAPI, errors, logs and responses reveal no secrets.
+- [x] Verify filters, pagination, sorting, empty month and date boundaries.
+- [x] Verify invalid amounts, malformed inputs and mismatched category type return 400.
+- [x] B attempts to get, update, delete and associate A's category/transaction IDs; expect 404 and no data changes.
+- [x] A attempts to delete/change type of a used category; expect 409; after deleting referencing transactions, confirm allowed operation.
+- [x] Restart application with preserved volume and verify data persists.
+- [x] Confirm OpenAPI, errors, logs and responses reveal no secrets.
 
-- [ ] Add synthetic C. Join A to two families, race duplicate invites, accept and decline, transfer ownership, remove and leave. Retry with existing tokens and mismatched nested IDs.
-- [ ] Exercise member and owner edits, category isolation, archive cancellation and read-only history. Reconcile overlapping individual and family reports before and after departure.
-- [ ] Verify pot opening, corrections, optional goals, immutable history and archived names. Race equal versions and force a failed append. Check rollback, active totals and unchanged cash flow.
+- [x] Add synthetic C. Join A to two families, race duplicate invites, accept and decline, transfer ownership, remove and leave. Retry with existing tokens and mismatched nested IDs.
+- [x] Exercise member and owner edits, category isolation, archive cancellation and read-only history. Reconcile overlapping individual and family reports before and after departure.
+- [x] Verify pot opening, corrections, optional goals, immutable history and archived names. Race equal versions and force a failed append. Check rollback, active totals and unchanged cash flow.
 
 ## Unit test coverage checklist
+| Requirements | Representative unit evidence |
+|---|---|
+| FR01–03, BR01–02 | RegisterUserTest, LoginTest, UserControllerTest, SmallRyeAccessTokenIssuerTest |
+| FR04–05, FR15, BR09–12 | PersonalCategoryUseCasesTest, FamilyCategoryUseCasesTest, CategoryPersistenceAdapterTest |
+| FR06–08, FR16, BR03–08, BR14, BR19–20 | MoneyTest, TransactionQueryTest, PersonalTransactionUseCasesTest, FamilyTransactionUseCasesTest |
+| FR11–14, BR15–18 | AuthorizeFamilyAccessTest, FamilyInvitationUseCasesTest, FamilyMembershipUseCasesTest, FamilyGroupAccessTest |
+| FR17–19, BR21–25 | SavingPotBalanceTest, SavingPotGoalTest, SavingPotConcurrencyTest, SavingPotPersistenceTest |
+| FR09–10, FR20–22, BR13, BR26–27 | PersonalReportsTest, FamilyReportsTest, SavingPotReportsTest, ReportControllerTest, PostgresReportQueryTest |
+
 - [x] User and email validation, normalization and equality.
 - [x] Duplicate email detection during registration.
 - [x] Login use-case success and failure with mocked output ports.
@@ -343,15 +376,15 @@ Use two distinct synthetic accounts A/B (never real financial data).
 - [x] Category uniqueness, ownership and in-use conflicts.
 - [x] Personal transaction CRUD, type/owner compatibility, filtering and pagination validation.
 - [x] Family transaction CRUD, type/owner compatibility, filtering and pagination validation.
-- [ ] Reports: month boundaries, zero totals, negative net result, exact decimals and acting user forwarding.
+- [x] Reports: month boundaries, zero totals, negative net result, exact decimals and acting user forwarding.
 
 No automated integration tests are planned. Manual results do not replace production security assessment.
 
 ## Definition of Done
-- [ ] All FRs and BRs implemented and traceable to unit tests/manual checks.
-- [ ] Core layers independent of frameworks; dependencies point inward.
-- [ ] Unit suite passes and manual acceptance checks recorded.
-- [ ] Data ownership enforced at every entry point and appropriate database constraints.
-- [ ] Migrations work on an empty development database.
-- [ ] README and API documentation reflect actual behavior.
-- [ ] No secrets or personal test data committed.
+- [x] All FRs and BRs implemented and traceable to unit tests/manual checks.
+- [x] Core layers independent of frameworks; dependencies point inward.
+- [x] Unit suite passes and manual acceptance checks recorded.
+- [x] Data ownership enforced at every entry point and appropriate database constraints.
+- [x] Migrations work on an empty development database.
+- [x] README and API documentation reflect actual behavior.
+- [x] No secrets or personal test data committed.

@@ -52,7 +52,7 @@ flowchart LR
     CFG --> DB
     CFG --> SEC
     CFG --> APP
-    SCOPED[Planned scoped use cases] --> ACCESS[Current access port]
+    SCOPED[Scoped use cases] --> ACCESS[Current access port]
     GUARD[Family adapter] --> ACCESS
     GUARD --> FAMILY[Family application contract]
     READ[Report adapter] --> QUERY[Report query port]
@@ -199,10 +199,10 @@ Quarkus can start the application without a custom main class. Keep framework an
 | User | RegisterUser, GetCurrentUser | UserRepository, PasswordHasher |
 | Auth | Login | UserCredentialsReader, PasswordVerifier, AccessTokenIssuer |
 | Family | Manage groups, invitations, membership, transfer and archive | Group, membership and invitation persistence ports |
-| Saving pot | CreateSavingPot, ListSavingPots, GetSavingPot, RenameSavingPot, UpdateSavingPot, ArchiveSavingPot, SetSavingPotBalance, ListSavingPotMovements | SavingPotRepository, FamilySavingPotAccess |
+| Saving pot | CreateSavingPot, ListSavingPots, GetSavingPot, UpdateSavingPot (including rename), ArchiveSavingPot, SetSavingPotBalance, ListSavingPotMovements | SavingPotRepository, FamilySavingPotAccess |
 | Category | CreateCategory, ListCategories, GetCategory, UpdateCategory, DeleteCategory, CreateFamilyCategory, ListFamilyCategories, GetFamilyCategory, UpdateFamilyCategory, DeleteFamilyCategory | CategoryRepository, CategoryUsageReader, FamilyCategoryAccess |
 | Transaction | CreateTransaction, ListTransactions, GetTransaction, UpdateTransaction, DeleteTransaction, CreateFamilyTransaction, ListFamilyTransactions, GetFamilyTransaction, UpdateFamilyTransaction, DeleteFamilyTransaction | TransactionRepository, OwnedCategoryReader, FamilyTransactionAccess |
-| Report | Individual and family summaries, category aggregates and reserve evolution | ReportQuery |
+| Report | Individual and family summaries, category aggregates and reserve evolution | ReportQuery, FamilyReportAccess |
 
 User identity is an explicit UUID argument supplied to use cases by the web adapter after validated authentication. Login accesses credentials through the auth-owned UserCredentialsReader implemented in user.persistence. Use framework-free pagination/filter/sort records in repository ports. Use injectable Clock for timestamps and expiry-sensitive logic; generate UUIDs on creation.
 
@@ -324,7 +324,7 @@ erDiagram
 - Category type and transaction type have CHECK constraints for INCOME/EXPENSE.
 ### PostgreSQL constraints and queries
 
-V2 implements the family constraints below. FamilyConfig wraps the use cases in Quarkus transactions. Member-scoped detail and invitation response lookups lock the family row before re-reading current membership or invitation state. This also serializes group detail and roster reads for the same family. Transfers demote before promotion under the lock. Deferred checks enforce the lower owner bound at commit. Financial tables and queries remain planned.
+V2 implements the family constraints below. FamilyConfig wraps the use cases in Quarkus transactions. Member-scoped detail and invitation response lookups lock the family row before re-reading current membership or invitation state. This also serializes group detail and roster reads for the same family. Transfers demote before promotion under the lock. Deferred checks enforce the lower owner bound at commit. V3–V5 add categories, transactions and saving pots. The report adapter reads scoped aggregates from those tables.
 
 - Use new Flyway versions only. All actor and target user references point to users, family references to family_groups and movement parents to saving_pots. Preserve history with restrictive foreign keys, departure timestamps and archive states. Use UTC TIMESTAMPTZ for server events and DATE for transaction dates. Allow nulls only for optional fields and inapplicable owners or lifecycle timestamps.
 - In categories and transactions check PERSONAL with user_id alone or FAMILY with family_group_id alone. Derive created_by from authentication. Enforce immutable scope, owner and author. For categories use separate unique indexes for each owner column plus type and lower(trim(name)) on its applicable rows.
@@ -363,7 +363,7 @@ JWT configuration uses JWT_KEY_LOCATION (a private external JWK file location), 
 - Manually use Maven Quarkus dev mode against Compose for smoke checks; automated unit tests use pure Java and mocks.
 - Manually validate SQL constraints, migrations, security filters, endpoint status codes, persistence and two-user isolation. Unit mocks cannot verify these integration paths.
 
-## 9. Accepted design for planned features
+## 9. Accepted architecture decisions
 
 ### ADR 002 — Family Groups and Financial Data Ownership
 

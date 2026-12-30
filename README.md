@@ -2,7 +2,7 @@
 
 A Java 21 and Quarkus learning project for personal and shared family finances in BRL. [Specification 2.0](SPECIFICATION.md) defines the expanded MVP.
 
-**Current status** — Phases 1–7 are accepted. All seven Phase 8 report routes are implemented. Phase 8 awaits owner acceptance.
+**Current status** — All 50 MVP operations are implemented. See [Phase 9 verification](BACKLOG.md#phase-9--quality-and-documentation) for current evidence and the acceptance checklist. Earlier test counts below are historical milestones.
 
 ## Source structure
 
@@ -106,7 +106,7 @@ Money accepts positive BRL amounts up to 99999999999999999.99 and rejects more t
 
 Personal categories belong to their creator. Family categories belong to a single family and retain the original author's UUID. Names preserve case and internal spacing after trimming and must contain 1–100 Unicode code points. A referenced category can be renamed but cannot change type or be deleted.
 
-Task 5.1 passed 292 unit tests, including 18 category cases. The model takes reference status as input. Future tasks must obtain that status from trusted storage, enforce case-insensitive uniqueness per owner and type, and check current family access.
+Task 5.1 passed 292 unit tests, including 18 category cases. The model takes reference status as input. The application and persistence layers obtain that status from trusted storage, enforce case-insensitive uniqueness per owner and type, and check current family access.
 
 ## Personal category use cases
 
@@ -276,7 +276,7 @@ Unannotated REST methods are denied by default. Signing and verification share t
 
 ## Swagger UI in development
 
-Start Quarkus in dev mode using the commands below. Open [Swagger UI](http://localhost:8080/q/swagger-ui/) to inspect and try registration and login. Both endpoints are public. Use synthetic data because registration writes to the local database. The [OpenAPI document](http://localhost:8080/q/openapi) also describes the JWT bearer scheme. Both documentation routes are disabled in the packaged application.
+Start Quarkus in dev mode using the commands below. Open [Swagger UI](http://localhost:8080/q/swagger-ui/) and register a synthetic account. Log in and paste only the returned access token into **Authorize**. Swagger adds the Bearer prefix for the 48 protected operations. Registration and login are public. Writes persist in PostgreSQL. Clear the token after testing. The [OpenAPI document](http://localhost:8080/q/openapi?format=json) describes operation parameters, success codes and Problem Details. Both documentation routes return 404 in the packaged application.
 
 ## Run Quarkus and verify persistence
 
@@ -299,6 +299,10 @@ FROM public.flyway_schema_history ORDER BY installed_rank;
 \d public.family_groups
 \d public.family_members
 \d public.family_invitations
+\d public.categories
+\d public.transactions
+\d public.saving_pots
+\d public.saving_pot_movements
 '@ | docker compose exec -T postgres sh -c 'PGPASSWORD=$POSTGRES_PASSWORD psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U $POSTGRES_USER -d $POSTGRES_DB'
 ```
 
@@ -306,11 +310,11 @@ Stop Quarkus with Ctrl+C and run the same startup command again. With no new mig
 
 ## Packaged JVM application
 
-Stop dev mode and set the three database variables before starting the packaged application.
+Stop dev mode and set DB_URL, DB_USERNAME, DB_PASSWORD, JWT_KEY_LOCATION, JWT_ISSUER and JWT_AUDIENCE as described above. Keep the external JWK outside target because a clean build removes that directory. Use a clean build when switching from dev mode so the packaged application includes all configuration resources.
 
 Build and run the packaged JVM application:
 ```powershell
-.\mvnw.cmd package
+.\mvnw.cmd -B -ntp clean verify
 java -jar target/quarkus-app/quarkus-run.jar
 ```
 Keep the complete target/quarkus-app directory together when running the packaged application.

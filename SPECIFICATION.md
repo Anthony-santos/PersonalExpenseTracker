@@ -1,6 +1,6 @@
 # Personal Expense Tracker — Specification 2.0
 
-Approved target behavior. Phase 3 is accepted. Family group, membership and invitation routes are implemented through Task 4.6. Financial features and reports remain planned.
+Specification 2.0 defines the MVP contracts. See BACKLOG.md for implementation and verification status.
 
 ## 1. Scope
 
@@ -204,7 +204,7 @@ Include only expense categories with matching transactions; order by amount desc
 
 ### Family API
 
-All paths below are relative to `/api/v1`. Apply the matrix in section 5 and errors in section 7. The routes and rules are approved. The family group, membership and invitation routes use the fields and success codes below. Unspecified details for planned financial routes remain proposals for review. Use JSON, UUID identifiers, ISO dates and UTC timestamps. Validate required fields, existing registered invitees, current membership targets and permitted transitions. PATCH changes only supplied mutable fields.
+All paths below are relative to `/api/v1`. Apply the matrix in section 5 and errors in section 7. The routes and rules are approved. The family group, membership and invitation routes use the fields and success codes below. Use JSON, UUID identifiers, ISO dates and UTC timestamps. Validate required fields, existing registered invitees, current membership targets and permitted transitions. PATCH changes only supplied mutable fields.
 
 | Method | Path | Input | Success |
 |---|---|---|---|
@@ -224,7 +224,7 @@ All paths below are relative to `/api/v1`. Apply the matrix in section 5 and err
 
 Named responses use the public fields in section 4 subject to visibility rules. Invitation and transfer targets identify other users and never establish the caller's identity.
 
-### Planned family categories and transactions
+### Family categories and transactions
 
 Use the same request bodies, filters, pagination, validation and responses as personal CRUD above. Family responses also identify familyGroupId and createdBy. Verify the parent before accessing any child. Reject personal/family mixing, foreign category IDs and parent mismatches. The personal collection routes remain private even when individual reports include authored shared activity.
 
@@ -241,7 +241,7 @@ Use the same request bodies, filters, pagination, validation and responses as pe
 | PUT | /families/{familyId}/transactions/{id} | 200 TransactionResponse |
 | DELETE | /families/{familyId}/transactions/{id} | 204 |
 
-### Planned saving pots
+### Saving pots
 
 | Method | Path | Input | Success |
 |---|---|---|---|
@@ -265,7 +265,7 @@ Pot includes the SavingPot fields, version, progress and remainingAmount. Enforc
 
 A subsequent balance of BRL 120.00 produces −30.00. Present the signed difference prominently and retain both balances for audit.
 
-### Planned reporting semantics
+### Reporting semantics
 
 Both individual routes above aggregate PERSONAL entries owned by the caller plus FAMILY entries authored by the caller across families. Use the same monthly boundaries and category grouping. BR26 overrides the ordinary category response after departure. Combine all such authored expenses into a single restrictedTotal included once in totalExpenses. Omit these entries from category rows and disclose no family identifiers. Never expose a restricted category ID or name.
 
