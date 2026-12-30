@@ -1,12 +1,12 @@
 # Frontend implementation backlog
 
-[Frontend Specification 1.0](SPECIFICATION.md) and [ADRs 005–008](ARCHITECTURE.md) are approved. All 48 implementation tasks remain pending. FE1.1 is next and requires explicit authorization. Backend completion is recorded in the [backend backlog](../backend/BACKLOG.md).
+[Frontend Specification 1.0](SPECIFICATION.md) and [ADRs 005–008](ARCHITECTURE.md) are approved. FE1.1 awaits owner acceptance. The remaining 47 implementation tasks are pending. Backend completion is recorded in the [backend backlog](../backend/BACKLOG.md).
 
 ## FE0 — Full-Stack Repository Reorganization
 
 - [x] Relocate the backend, preserve infrastructure and verify both Quarkus launch modes. FE0 is separate from the 48 implementation tasks.
 
-**Technical verification passed on 2026-12-30. Owner acceptance pending.** Both builds passed 599 unit tests. The relocated wrapper completed clean verification and packaging. SHA-256 comparisons matched all 342 relocated source, resource and Maven files. Development OpenAPI documents matched after sorting object keys, covering 50 operations. Development and packaged starts passed Hibernate validation. Flyway validated V1–V5 without applying migrations.
+**Technical verification passed on 2026-12-30. FE0 accepted by the project owner.** Both builds passed 599 unit tests. The relocated wrapper completed clean verification and packaging. SHA-256 comparisons matched all 342 relocated source, resource and Maven files. Development OpenAPI documents matched after sorting object keys, covering 50 operations. Development and packaged starts passed Hibernate validation. Flyway validated V1–V5 without applying migrations.
 
 The same healthy Compose container and volume retained the original table fingerprints and migration checksums. One synthetic registration remains. Registration returned 201. Login, matching profile, category and transaction lists, monthly report and family list returned 200. The sandbox denied optional Docker discovery in both development runs. Direct PostgreSQL access worked. Local documentation links and Git whitespace checks passed.
 
@@ -14,7 +14,10 @@ Work in order. Reread the project documents before each task. Run applicable iso
 
 ## FE1 — Foundation and Architecture
 
-- [ ] FE1.1 — **Angular Project Initialization**. Generate the independent strict standalone Angular CLI app with Router, SCSS, npm lockfile and pt-BR locale. Record versions, installation, dev startup and production build. Verify no nested Git or backend changes.
+- [x] FE1.1 — **Angular Project Initialization**. Generate the independent strict standalone Angular CLI app with Router, SCSS, npm lockfile and pt-BR locale. Record versions, installation, dev startup and production build. Verify no nested Git or backend changes.
+
+  **Technically complete.** Installed 293 packages with npm 10.9.9 on Node.js 22.24.0. Angular 22.3.4, CLI 22.3.2 and TypeScript 6.0.3. Production compilation passed. Both isolated tests passed. Independent `npm start` returned HTTP 200 for the pt-BR page and main script. No nested Git repository or backend changes. FE1.2 requires owner approval.
+
 - [ ] FE1.2 — **Dependencies and Development Configuration**. Install compatible Angular Material and Apache ECharts versions. Verify dependency resolution and local development settings.
 - [ ] FE1.3 — **Package Structure and Architectural Boundaries**. Establish populated feature-first boundaries, standalone routing and lazy loading. Review dependency direction.
 - [ ] FE1.4 — **HTTP Configuration and Development Proxy**. Configure HttpClient and the local API proxy. Verify an API request without changing backend configuration.

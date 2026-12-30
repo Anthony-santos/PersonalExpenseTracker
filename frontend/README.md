@@ -1,9 +1,29 @@
 # Personal Expense Tracker frontend
 
-This directory contains approved planning documents only. No Angular workspace, dependencies, npm scripts or development server exist yet.
+The standalone Angular SPA uses strict TypeScript and template checks, Angular Router, SCSS and Brazilian Portuguese (pt-BR). The startup page runs independently of Quarkus and PostgreSQL. No feature routes or API calls are implemented.
 
 Read the [working agreement](AGENTS.md), [Frontend Specification 1.0](SPECIFICATION.md), [ADRs 005–008](ARCHITECTURE.md) and [roadmap](BACKLOG.md).
 
-After FE0 acceptance and explicit FE1.1 authorization, verify compatible Node.js and npm versions before scaffolding a strict standalone Angular application here. Use TypeScript, Router, SCSS and pt-BR. Record the chosen versions, lockfile, startup and production build commands after verification. Do not create another Git repository.
+## Local setup
 
-Future client commands will run in this directory. The [backend guide](../backend/README.md) and [root environment instructions](../README.md#local-environment) describe the API. The browser will use relative `/api/v1` routes through the FE1.4 development proxy. Never copy the root environment file or signing key into the frontend.
+Use the [Angular compatibility table](https://angular.dev/reference/versions) when changing Node.js or TypeScript. FE1.1 was verified with Node.js 22.24.0, npm 10.9.9, Angular 22.3.4, Angular CLI 22.3.2 and TypeScript 6.0.3. The npm scripts use the local CLI.
+
+From `frontend/`, install the locked dependencies and start the development server.
+
+```sh
+npm ci
+npm start
+```
+
+In PowerShell use `npm.cmd` if script execution is restricted. Open [the development page](http://localhost:4200/) and expect “Controle de despesas pessoais”. Stop the server with Ctrl+C.
+
+## Verification
+
+```sh
+npm test -- --watch=false
+npm run build -- --configuration production
+```
+
+The production files are written to `dist/personal-expense-tracker/browser/`. Keep the lockfile under version control. Dependencies, Angular caches and build output are ignored.
+
+The [backend guide](../backend/README.md) and [root environment instructions](../README.md#local-environment) describe the API. The browser will use relative `/api/v1` routes through the FE1.4 development proxy. Never copy the root environment file or signing key into the frontend.

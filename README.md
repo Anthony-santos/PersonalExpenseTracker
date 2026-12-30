@@ -1,14 +1,26 @@
 # Personal Expense Tracker
 
-Track personal and shared family finances in Brazilian reais. The owner accepted the Quarkus REST API on 2026-12-30. The Angular client is approved for planning and has not been initialized.
+Track personal and shared family finances in Brazilian reais. The owner accepted the Quarkus REST API on 2026-12-30. The Angular client has an independent startup page in Brazilian Portuguese.
 
 | Location | Purpose |
 |---|---|
 | [backend/](backend/README.md) | Java 21 API, Maven wrapper, tests and Flyway migrations |
-| [frontend/](frontend/README.md) | Client specification, design and pending implementation |
+| [frontend/](frontend/README.md) | Angular SPA, npm scripts, documentation and roadmap |
 | Repository root | Product documents, Git, Compose and local environment configuration |
 
 See the [product scope](SPECIFICATION.md), [architecture](ARCHITECTURE.md), [roadmap](BACKLOG.md) and [working agreement](AGENTS.md).
+
+## Run the frontend
+
+From the repository root, run the following commands in a separate shell. The initialization page works without Quarkus or PostgreSQL.
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd start
+```
+
+Open [localhost:4200](http://localhost:4200/). See the [frontend guide](frontend/README.md) for versions, tests and production builds.
 
 ## Build the backend
 
