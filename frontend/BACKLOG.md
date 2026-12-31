@@ -1,6 +1,6 @@
 # Frontend implementation backlog
 
-[Frontend Specification 1.0](SPECIFICATION.md) and [ADRs 005–008](ARCHITECTURE.md) are approved. FE1.1 awaits owner acceptance. The remaining 47 implementation tasks are pending. Backend completion is recorded in the [backend backlog](../backend/BACKLOG.md).
+[Frontend Specification 1.0](SPECIFICATION.md) and [ADRs 005–008](ARCHITECTURE.md) are approved. The owner accepted FE1.2 and authorized completion of FE1. FE1 awaits owner acceptance. The remaining 43 implementation tasks are pending. Backend completion is recorded in the [backend backlog](../backend/BACKLOG.md).
 
 ## FE0 — Full-Stack Repository Reorganization
 
@@ -16,12 +16,24 @@ Work in order. Reread the project documents before each task. Run applicable iso
 
 - [x] FE1.1 — **Angular Project Initialization**. Generate the independent strict standalone Angular CLI app with Router, SCSS, npm lockfile and pt-BR locale. Record versions, installation, dev startup and production build. Verify no nested Git or backend changes.
 
-  **Technically complete.** Installed 293 packages with npm 10.9.9 on Node.js 22.24.0. Angular 22.3.4, CLI 22.3.2 and TypeScript 6.0.3. Production compilation passed. Both isolated tests passed. Independent `npm start` returned HTTP 200 for the pt-BR page and main script. No nested Git repository or backend changes. FE1.2 requires owner approval.
+  **Technically complete.** Installed 293 packages with npm 10.9.9 on Node.js 22.24.0. Angular 22.3.4, CLI 22.3.2 and TypeScript 6.0.3. Production compilation passed. Both isolated tests passed. Independent `npm start` returned HTTP 200 for the pt-BR page and main script. No nested Git repository or backend changes. The owner authorized FE1.2.
 
-- [ ] FE1.2 — **Dependencies and Development Configuration**. Install compatible Angular Material and Apache ECharts versions. Verify dependency resolution and local development settings.
-- [ ] FE1.3 — **Package Structure and Architectural Boundaries**. Establish populated feature-first boundaries, standalone routing and lazy loading. Review dependency direction.
-- [ ] FE1.4 — **HTTP Configuration and Development Proxy**. Configure HttpClient and the local API proxy. Verify an API request without changing backend configuration.
-- [ ] FE1.5 — **Unit-testing Setup and Foundation Acceptance**. Run isolated tests and a production build. Verify independent startup and record foundation evidence.
+- [x] FE1.2 — **Dependencies and Development Configuration**. Install compatible Angular Material and Apache ECharts versions. Verify dependency resolution and local development settings.
+
+  **Technically complete.** Angular Material and CDK 22.3.6 and Apache ECharts 6.1.0 installed with Angular 22.3.4. A clean npm install from the lockfile resolved 299 packages with strict peer checks. The dependency tree, module imports, Material Sass entry point, two isolated tests and production build passed. The development server returned 200 for the pt-BR page and main script. No feature integration was added.
+
+- [x] FE1.3 — **Package Structure and Architectural Boundaries**. Establish populated feature-first boundaries, standalone routing and lazy loading. Review dependency direction.
+
+  Three isolated tests passed. Production output contained separate dashboard and not-found chunks. The layout owns the outlet. The dashboard retains only the existing title. Shared code imports no feature or session implementation.
+
+- [x] FE1.4 — **HTTP Configuration and Development Proxy**. Configure HttpClient and the local API proxy. Verify an API request without changing backend configuration.
+
+  Four isolated tests and production compilation passed. HttpClient uses relative API paths. The development proxy forwarded GET /api/v1/users/me to local Quarkus. Both responses were identical 401 Problem Details with the Bearer challenge. No credentials or records were created.
+
+- [x] FE1.5 — **Unit-testing Setup and Foundation Acceptance**. Run isolated tests and a production build. Verify independent startup and record foundation evidence.
+
+  The noninteractive Vitest suite passed all four tests across two files. The production build passed with a 228.58 kB initial bundle and separate lazy chunks. With Quarkus stopped, npm start served HTTP 200. Manually inspected the home page at 390 × 844 and the unknown route at 1280 × 720 in Edge. FE1 awaits owner acceptance.
+
 
 ## FE2 — Design System and Layout
 

@@ -65,6 +65,7 @@
               "buildTarget": "personal-expense-tracker:build:production"
             },
             "development": {
+              "proxyConfig": "proxy.conf.json",
               "buildTarget": "personal-expense-tracker:build:development"
             }
           },
